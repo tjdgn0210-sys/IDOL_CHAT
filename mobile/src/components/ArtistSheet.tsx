@@ -1,3 +1,4 @@
+import { ChatProfile } from "./RoomOptions";
 import { Modal, View, Pressable, ScrollView } from "react-native";
 import { usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,6 +20,7 @@ export default function ArtistSheet() {
   const inChat = usePathname() === "/chat/" + id;
   if (!a) return null;
   const close = () => d.profile(-1);
+  if (inChat) return <ChatProfile id={id} close={close} />;
   const subscribed = d.ids.includes(id);
   return (
     <Modal transparent animationType="slide" onRequestClose={close}>
@@ -62,21 +64,7 @@ export default function ArtistSheet() {
               <Label tint bold>
                 {a.group}
               </Label>
-              <Label>
-                {
-                  [
-                    "오늘도 행복하자 🐰",
-                    "무대에서 만나자",
-                    "나만의 색 찾는 중",
-                    "음악이 좋아",
-                    "좋은 노래 같이 들어요",
-                    "밤 산책 중",
-                    "체리처럼 달콤한 하루",
-                    "책과 음악 사이",
-                    "매일 한 걸음씩",
-                  ][id]
-                }
-              </Label>
+              <Label>{a.status}</Label>
             </View>
             <Label bold size={18}>
               메시지 미리보기
@@ -90,7 +78,7 @@ export default function ArtistSheet() {
               }}
             >
               <Label bold>{a.name}</Label>
-              <Label>{d.name} 안녕 🫶</Label>
+              <Label>{d.roomName(id)} 안녕 🫶</Label>
               <Label>{a.last}</Label>
             </View>
             <Label muted>
@@ -101,16 +89,9 @@ export default function ArtistSheet() {
               무료 체험 · 결제 없이 이용하며 새로고침하면 초기화돼요.
             </Label>
             <Button
-              label={
-                inChat
-                  ? "대화 계속하기"
-                  : subscribed
-                    ? "채팅방 열기"
-                    : "무료 구독하기"
-              }
+              label={subscribed ? "채팅방 열기" : "무료 구독하기"}
               press={() => {
                 close();
-                if (inChat) return;
                 if (!subscribed) d.promote(id);
                 d.open(id);
               }}

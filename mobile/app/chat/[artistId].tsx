@@ -1,6 +1,8 @@
+import { Cover, Drawer, palette } from "../../src/components/RoomOptions";
 import { useState, useRef } from "react";
 import {
   KeyboardAvoidingView,
+  Image,
   Platform,
   ScrollView,
   View,
@@ -33,8 +35,7 @@ export default function Room() {
   const scroll = useRef<ScrollView>(null);
   if (!d.ids.includes(id)) return <Redirect href="/discover" />;
   const a = artists[id],
-    muted = d.mutes.includes(id),
-    pinned = d.pins.includes(id);
+    wall = d.rooms[id]?.wallpaper ?? 0;
   function submit() {
     if (draft.trim()) {
       d.send(id, draft.trim());
@@ -49,69 +50,79 @@ export default function Room() {
     >
       <View style={{ ...line, padding: 13 }}>
         <Back />
-        <Pressable style={{ ...line, flex: 1 }} onPress={() => d.profile(id)}>
-          <Avatar id={id} size={39} />
-          <View>
-            <Label bold size={17}>
-              {a.name}
-            </Label>
-            <Label muted size={11}>
-              {a.group}
+        <Pressable
+          onPress={() => d.profile(id)}
+          style={{ flex: 1, alignItems: "center", gap: 3 }}
+        >
+          <Label bold size={18}>
+            {a.name}
+          </Label>
+          <Label tint size={12}>
+            ❤️ +{a.days}
+          </Label>
+        </Pressable>
+        <Action icon="menu" label="채팅 설정" press={() => show(true)} />
+      </View>
+      {menu && <Drawer id={id} close={() => show(false)} />}
+      <View
+        style={{
+          flex: 1,
+          backgroundColor:
+            typeof wall === "string"
+              ? c.room
+              : (palette(d.dark, c.room)[wall] ?? c.room),
+        }}
+      >
+        {typeof wall === "string" && (
+          <Image
+            accessibilityLabel="내 사진 배경"
+            source={{ uri: wall }}
+            resizeMode="cover"
+            style={{ position: "absolute", width: "100%", height: "100%" }}
+          />
+        )}
+        {wall === 5 && <Cover id={a.cover} />}
+        <ScrollView
+          ref={scroll}
+          onContentSizeChange={() =>
+            scroll.current?.scrollToEnd({ animated: false })
+          }
+          style={{
+            flex: 1,
+            backgroundColor:
+              typeof wall === "string" || wall === 5
+                ? d.dark
+                  ? "#15151bc9"
+                  : "#ffffffa6"
+                : "transparent",
+          }}
+          contentContainerStyle={{ padding: 14, gap: 10 }}
+        >
+          <View style={{ alignSelf: "center" }}>
+            <Label muted size={12}>
+              오늘
             </Label>
           </View>
-        </Pressable>
-        <View style={{ backgroundColor: c.soft, borderRadius: 18, padding: 9 }}>
-          <Label tint bold size={13}>
-            ♥ +{a.days}일
-          </Label>
-        </View>
-        <Action icon="menu" label="채팅 설정" press={() => show(!menu)} />
+          <Pressable
+            accessibilityLabel={a.name + " 프로필"}
+            onPress={() => d.profile(id)}
+            style={{ ...line, alignSelf: "flex-start" }}
+          >
+            <Avatar id={id} size={34} />
+            <Label bold>{a.name}</Label>
+          </Pressable>
+          <Bubble body={d.roomName(id) + " 안녕 🫶"} saveId={id * 3} />
+          <Bubble body={messages(id, d.roomName(id))[1]} saveId={id * 3 + 1} />
+          <View style={{ marginLeft: 42, gap: 10, alignItems: "flex-start" }}>
+            <Media id={id} photo />
+            {!!mediaType(id) && <Media id={id} />}
+          </View>
+          <Bubble body={a.last} time={a.time} saveId={id * 3 + 2} />
+          {d.replies[id]?.map((r, i) => (
+            <Bubble key={i} {...r} />
+          ))}
+        </ScrollView>
       </View>
-      {menu && (
-        <View style={{ padding: 10 }}>
-          <Chips
-            items={[
-              pinned ? "고정 해제" : "상단 고정",
-              muted ? "알림 켜기" : "알림 끄기",
-              "프로필",
-            ]}
-            value={-1}
-            choose={(n) => {
-              if (n === 2) d.profile(id);
-              else d.toggle(n ? "mutes" : "pins", id);
-              show(false);
-            }}
-          />
-        </View>
-      )}
-      <ScrollView
-        ref={scroll}
-        onContentSizeChange={() =>
-          scroll.current?.scrollToEnd({ animated: false })
-        }
-        style={{ flex: 1, backgroundColor: c.room }}
-        contentContainerStyle={{ padding: 14, gap: 10 }}
-      >
-        <View style={{ alignSelf: "center" }}>
-          <Label muted size={12}>
-            오늘
-          </Label>
-        </View>
-        <View style={line}>
-          <Avatar id={id} size={34} />
-          <Label bold>{a.name}</Label>
-        </View>
-        <Bubble body={d.name + " 안녕 🫶"} saveId={id * 3} />
-        <Bubble body={messages(id, d.name)[1]} saveId={id * 3 + 1} />
-        <View style={{ marginLeft: 42, gap: 10, alignItems: "flex-start" }}>
-          <Media id={id} photo />
-          {!!mediaType(id) && <Media id={id} />}
-        </View>
-        <Bubble body={a.last} time={a.time} saveId={id * 3 + 2} />
-        {d.replies[id]?.map((r, i) => (
-          <Bubble key={i} {...r} />
-        ))}
-      </ScrollView>
       {emoji && (
         <View style={{ padding: 10 }}>
           <Chips

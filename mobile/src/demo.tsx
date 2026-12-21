@@ -27,6 +27,18 @@ export const artists = [
 ].map((name, id) => ({
   name,
   id,
+  cover: id,
+  status: [
+    "오늘도 행복하자 🐰",
+    "무대에서 만나자",
+    "나만의 색 찾는 중",
+    "음악이 좋아",
+    "좋은 노래 같이 들어요",
+    "밤 산책 중",
+    "체리처럼 달콤한 하루",
+    "책과 음악 사이",
+    "매일 한 걸음씩",
+  ][id],
   group: [
     "LUMI",
     "NOVA",
@@ -130,7 +142,18 @@ function useStateModel() {
     }));
     promote(id);
   }
+  type Settings = { alias?: string; wallpaper?: number | string };
+  const [rooms, changeRooms] = useState<Record<number, Settings>>({});
+  function configure(id: number, patch: Settings) {
+    changeRooms((old) => ({ ...old, [id]: { ...old[id], ...patch } }));
+  }
+  function roomName(id: number) {
+    return rooms[id]?.alias || name;
+  }
   return {
+    rooms,
+    configure,
+    roomName,
     selected,
     profile,
     dark,

@@ -64,7 +64,7 @@ export default function Archive() {
                   <Label bold tint size={13}>
                     {artists[i].name}
                   </Label>
-                  <Label>{messages(i, d.name)[key % 3]}</Label>
+                  <Label>{messages(i, d.roomName(i))[key % 3]}</Label>
                 </Pressable>
                 <Action
                   label="저장 해제"

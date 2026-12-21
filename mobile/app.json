@@ -3,7 +3,17 @@
     "name": "IDOL CHAT",
     "slug": "idol-chat",
     "scheme": "idolchat",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "채팅방 배경으로 사용할 사진을 선택합니다.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ],
     "web": { "bundler": "metro" }
   }
 }

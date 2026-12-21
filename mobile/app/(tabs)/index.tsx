@@ -160,23 +160,6 @@ export default function Chats() {
                 : "아티스트를 구독해 보세요"}
         </Label>
       )}
-      <Pressable onPress={() => router.navigate("/discover")} style={line}>
-        <View
-          style={{
-            backgroundColor: c.soft,
-            borderRadius: 31,
-            width: 58,
-            height: 58,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Icon name="add" size={30} color={c.accent} />
-        </View>
-        <Label tint bold>
-          아티스트 찾기
-        </Label>
-      </Pressable>
     </Page>
   );
 }
