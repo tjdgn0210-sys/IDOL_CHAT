@@ -1,25 +1,65 @@
-import { StyleSheet, Text, View } from 'react-native';
-import type { Message } from '../types';
-
-// 말풍선 하나. 아티스트 글은 왼쪽, 내 답장은 오른쪽에 보입니다.
-export default function MessageBubble({ message }: { message: Message }) {
-  const mine = message.kind === 'fan_reply';
+import { View, Pressable } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Label, row, useColors, useDemo } from "../demo";
+export default function Bubble({
+  body,
+  time = "",
+  saveId,
+}: {
+  body: string;
+  time?: string;
+  saveId?: number;
+}) {
+  const d = useDemo(),
+    c = useColors(),
+    mine = saveId === undefined,
+    liked = !mine && d.saved.includes(saveId);
+  function save() {
+    if (saveId !== undefined) d.toggle("saved", saveId);
+  }
   return (
-    <View style={[styles.row, mine ? styles.right : styles.left]}>
-      <View style={[styles.bubble, mine ? styles.mine : styles.artist]}>
-        <Text style={mine ? styles.mineText : styles.artistText}>{message.content}</Text>
-      </View>
+    <View
+      style={{
+        ...row,
+        flexDirection: mine ? "row-reverse" : "row",
+        alignItems: "flex-end",
+        gap: 5,
+        marginLeft: mine ? 0 : 42,
+      }}
+    >
+      <Pressable
+        disabled={mine}
+        onLongPress={save}
+        style={{
+          backgroundColor: mine ? c.soft : c.bg,
+          borderRadius: 19,
+          borderTopLeftRadius: mine ? 19 : 4,
+          borderTopRightRadius: mine ? 4 : 19,
+          paddingHorizontal: 14,
+          paddingVertical: 11,
+          maxWidth: "70%",
+        }}
+      >
+        <Label size={d.large ? 20 : 16}>{body}</Label>
+      </Pressable>
+      {!mine && (
+        <Pressable
+          accessibilityLabel={liked ? "저장 해제" : "메시지 저장"}
+          hitSlop={7}
+          onPress={save}
+        >
+          <Ionicons
+            size={19}
+            color={liked ? c.accent : c.sub}
+            name={liked ? "heart" : "heart-outline"}
+          />
+        </Pressable>
+      )}
+      {!!time && (
+        <Label muted size={10}>
+          {time}
+        </Label>
+      )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', marginVertical: 4, paddingHorizontal: 12 },
-  left: { justifyContent: 'flex-start' },
-  right: { justifyContent: 'flex-end' },
-  bubble: { maxWidth: '78%', padding: 12, borderRadius: 16 },
-  artist: { backgroundColor: '#F1F1F5' },
-  mine: { backgroundColor: '#6C5CE7' },
-  artistText: { color: '#111', fontSize: 16 },
-  mineText: { color: '#fff', fontSize: 16 },
-});

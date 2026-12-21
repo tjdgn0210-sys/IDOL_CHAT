@@ -1,12 +1,44 @@
-import { Tabs } from 'expo-router';
-
-// 화면 아래 탭 메뉴 3개
-export default function TabsLayout() {
+import { Tabs } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useColors } from "../../src/demo";
+export default function Layout() {
+  const c = useColors();
   return (
-    <Tabs>
-      <Tabs.Screen name="index" options={{ title: '채팅' }} />
-      <Tabs.Screen name="discover" options={{ title: '찾기' }} />
-      <Tabs.Screen name="me" options={{ title: '내 정보' }} />
+    <Tabs
+      safeAreaInsets={{ bottom: 0 }}
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: c.accent,
+        tabBarInactiveTintColor: c.sub,
+        tabBarStyle: {
+          backgroundColor: c.bg,
+          height: 68,
+          paddingTop: 6,
+          paddingBottom: 9,
+          borderTopColor: c.card,
+        },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
+      }}
+    >
+      {["index", "discover", "archive", "me"].map((name, i) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title: ["채팅", "아티스트", "보관함", "내 정보"][i],
+            tabBarIcon: ({ color, focused }) => (
+              <Ionicons
+                size={24}
+                color={color}
+                name={
+                  (["chatbubble-ellipses", "planet", "heart", "person"][i] +
+                    (focused ? "" : "-outline")) as any
+                }
+              />
+            ),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }

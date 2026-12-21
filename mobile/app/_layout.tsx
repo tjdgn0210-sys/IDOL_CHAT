@@ -1,12 +1,40 @@
-import { Stack } from 'expo-router';
-
-// 앱 전체 틀. 로그인 여부에 따라 화면을 나누는 일은 나중에 여기서 합니다.
-export default function RootLayout() {
+import ArtistSheet from "../src/components/ArtistSheet";
+import { Stack } from "expo-router";
+import { StatusBar } from "react-native";
+import { SafeAreaView, SafeAreaProvider } from "react-native-safe-area-context";
+import { Provider, useColors, useDemo } from "../src/demo";
+function Shell() {
+  const c = useColors();
   return (
-    <Stack>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="login" options={{ title: '로그인' }} />
-      <Stack.Screen name="chat/[artistId]" options={{ title: '채팅' }} />
-    </Stack>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.card }}>
+      <StatusBar barStyle={useDemo().dark ? "light-content" : "dark-content"} />
+      <SafeAreaView
+        edges={[]}
+        style={{
+          flex: 1,
+          width: "100%",
+          maxWidth: 540,
+          alignSelf: "center",
+          backgroundColor: c.bg,
+        }}
+      >
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: c.bg },
+          }}
+        />
+      </SafeAreaView>
+    </SafeAreaView>
+  );
+}
+export default function Layout() {
+  return (
+    <SafeAreaProvider>
+      <Provider>
+        <Shell />
+        <ArtistSheet />
+      </Provider>
+    </SafeAreaProvider>
   );
 }

@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "IDOL CHAT",
+    "slug": "idol-chat",
+    "scheme": "idolchat",
+    "plugins": ["expo-router"],
+    "web": { "bundler": "metro" }
+  }
+}
