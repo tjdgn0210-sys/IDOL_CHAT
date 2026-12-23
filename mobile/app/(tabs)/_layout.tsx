@@ -20,19 +20,24 @@ export default function Layout() {
         tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
       }}
     >
-      {["discover", "index", "archive", "me"].map((name, i) => (
+      {["discover", "index", "explore", "archive", "me"].map((name, i) => (
         <Tabs.Screen
           key={name}
           name={name}
           options={{
-            title: ["아티스트", "채팅", "보관함", "내 정보"][i],
+            title: ["아티스트", "채팅", "발견", "보관함", "내 정보"][i],
             tabBarIcon: ({ color, focused }) => (
               <Ionicons
                 size={24}
                 color={color}
                 name={
-                  (["planet", "chatbubble-ellipses", "heart", "person"][i] +
-                    (focused ? "" : "-outline")) as any
+                  ([
+                    "people",
+                    "chatbubble-ellipses",
+                    "sparkles",
+                    "heart",
+                    "person",
+                  ][i] + (focused ? "" : "-outline")) as any
                 }
               />
             ),

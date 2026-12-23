@@ -1,4 +1,5 @@
-import { View, Pressable } from "react-native";
+import { useRef } from "react";
+import { Text, View, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Label, row, useColors, useDemo } from "../demo";
 export default function Bubble({
@@ -14,6 +15,7 @@ export default function Bubble({
     c = useColors(),
     mine = saveId === undefined,
     liked = !mine && d.saved.includes(saveId);
+  const lastTap = useRef(0);
   function save() {
     if (saveId !== undefined) d.toggle("saved", saveId);
   }
@@ -29,7 +31,21 @@ export default function Bubble({
     >
       <Pressable
         disabled={mine}
-        onLongPress={save}
+        accessibilityHint={
+          mine ? undefined : "두 번 누르거나 길게 눌러 보관함 저장 또는 해제"
+        }
+        accessibilityState={{ selected: liked }}
+        onLongPress={() => {
+          lastTap.current = 0;
+          save();
+        }}
+        onPress={() => {
+          const now = Date.now();
+          if (now - lastTap.current < 320) {
+            lastTap.current = 0;
+            save();
+          } else lastTap.current = now;
+        }}
         style={{
           backgroundColor: mine ? c.soft : c.bg,
           borderRadius: 19,
@@ -40,19 +56,20 @@ export default function Bubble({
           maxWidth: "70%",
         }}
       >
-        <Label size={d.large ? 20 : 16}>{body}</Label>
-      </Pressable>
-      {!mine && (
-        <Pressable
-          accessibilityLabel={liked ? "저장 해제" : "메시지 저장"}
-          hitSlop={7}
-          onPress={save}
+        <Text
+          selectable={false}
+          style={{
+            userSelect: "none",
+            color: c.ink,
+            fontSize: d.large ? 20 : 16,
+          }}
         >
-          <Ionicons
-            size={19}
-            color={liked ? c.accent : c.sub}
-            name={liked ? "heart" : "heart-outline"}
-          />
+          {body}
+        </Text>
+      </Pressable>
+      {liked && (
+        <Pressable accessibilityLabel={"저장 해제"} hitSlop={7} onPress={save}>
+          <Ionicons size={13} color={c.accent} name={"heart"} />
         </Pressable>
       )}
       {!!time && (

@@ -1,3 +1,4 @@
+import { groupFor, Portrait } from "./groups";
 import React, { createContext, useContext, useState } from "react";
 import {
   View,
@@ -24,10 +25,31 @@ export const artists = [
   "로아",
   "도윤",
   "채이",
+  "소윤",
+  "미아",
+  "태오",
+  "예나",
+  "세라",
+  "지아",
+  "유준",
+  "노을",
+  "지후",
+  "건우",
+  "현",
+  "루아",
+  "서영",
+  "나린",
+  "수아",
+  "해린",
+  "재이",
+  "민호",
+  "하준",
+  "태양",
+  "은우",
 ].map((name, id) => ({
   name,
   id,
-  cover: id,
+  cover: id % 9,
   status: [
     "오늘도 행복하자 🐰",
     "무대에서 만나자",
@@ -38,41 +60,54 @@ export const artists = [
     "체리처럼 달콤한 하루",
     "책과 음악 사이",
     "매일 한 걸음씩",
+    "새벽에 쓴 가사 한 줄",
+    "보라색 하늘이 좋아",
+    "오늘도 스튜디오",
+    "체리 한 입 🍒",
+    "내일은 피크닉",
+    "햇살 충전 중",
+    "기타 치는 밤",
+    "노을 보러 갈래?",
+    "드럼과 커피",
+    "여름이 기다려져",
+    "헤드폰 속 작은 세상",
+    "무대에서 빛날래",
+    "내일도 춤추자",
+    "필름 한 장",
+    "녹음 끝!",
+    "별 보러 가자",
+    "농구 한 판?",
+    "오늘의 비트",
+    "매일 조금 더",
+    "햇살 좋은 오후",
+    "같이 달리자",
   ][id],
-  group: [
-    "LUMI",
-    "NOVA",
-    "LUMI",
-    "NOVA",
-    "MELLOW",
-    "NOVA",
-    "MELLOW",
-    "NOVA",
-    "LUMI",
-  ][id],
-  last: [
-    "오늘도 내 꿈 꿔 🤍",
-    "방금 연습 끝났다아 ㅎㅎ",
-    "이 머리색 어때? 👀",
-    "내일 무대도 기대해 줘!",
-    "같이 들을래? 🎧",
-    "산책 나왔어 🌙",
-    "반가워 🍒",
-    "안녕! 잘 부탁해",
-    "우리 자주 보자 🫶",
-  ][id],
-  time: [
-    "오후 10:24",
-    "오후 9:48",
-    "오후 8:12",
-    "오후 6:30",
-    "오후 3:16",
-    "오전 11:02",
-    "오전 10:00",
-    "오전 9:00",
-    "오전 8:00",
-  ][id],
-  days: [128, 52, 97, 30, 18, 7, 1, 1, 1][id],
+  group: groupFor(id).name,
+  last:
+    [
+      "오늘도 내 꿈 꿔 🤍",
+      "방금 연습 끝났다아 ㅎㅎ",
+      "이 머리색 어때? 👀",
+      "내일 무대도 기대해 줘!",
+      "같이 들을래? 🎧",
+      "산책 나왔어 🌙",
+      "반가워 🍒",
+      "안녕! 잘 부탁해",
+      "우리 자주 보자 🫶",
+    ][id] ?? "오늘부터 자주 보자 🫶",
+  time:
+    [
+      "오후 10:24",
+      "오후 9:48",
+      "오후 8:12",
+      "오후 6:30",
+      "오후 3:16",
+      "오전 11:02",
+      "오전 10:00",
+      "오전 9:00",
+      "오전 8:00",
+    ][id] ?? "방금",
+  days: [128, 52, 97, 30, 18, 7, 1, 1, 1][id] ?? 1,
 }));
 export function Avatar({
   id,
@@ -83,27 +118,7 @@ export function Avatar({
   size?: number;
   square?: boolean;
 }) {
-  const unit = size + 2;
-  return (
-    <View
-      style={{
-        overflow: "hidden",
-        width: size,
-        height: size,
-        borderRadius: square ? 18 : size / 2,
-      }}
-    >
-      <Image
-        source={require("./artists.png")}
-        style={{
-          width: unit * 3,
-          height: unit * 3,
-          left: -unit * (id % 3) - 1,
-          top: -unit * Math.floor(id / 3) - 1,
-        }}
-      />
-    </View>
-  );
+  return <Portrait id={id} size={size} square={square} />;
 }
 function useStateModel() {
   const [selected, profile] = useState(-1);
@@ -112,15 +127,22 @@ function useStateModel() {
     [preview, setPreview] = useState(true);
   const [pins, setPins] = useState<number[]>([]),
     [mutes, setMutes] = useState<number[]>([]),
+    [favorites, setFavorites] = useState<number[]>([]),
     [saved, setSaved] = useState<number[]>([]);
-  function toggle(key: "pins" | "mutes" | "saved", id: number) {
-    ({ pins: setPins, mutes: setMutes, saved: setSaved })[key]((old) =>
+  function toggle(key: "pins" | "mutes" | "saved" | "favorites", id: number) {
+    ({
+      pins: setPins,
+      mutes: setMutes,
+      saved: setSaved,
+      favorites: setFavorites,
+    })[key]((old) =>
       old.includes(id) ? old.filter((n) => n !== id) : [id, ...old],
     );
   }
   const [ids, setIds] = useState([0, 1, 2, 3, 4, 5]);
   const [counts, setCounts] = useState([3, 2, 0, 1, 0, 0]);
   const [name, setName] = useState("별이");
+  const [status, setStatus] = useState("좋아하는 순간들 모으는 중 🌷");
   const [replies, setReplies] = useState<
     Record<number, { body: string; time: string }[]>
   >({});
@@ -165,12 +187,15 @@ function useStateModel() {
     pins,
     mutes,
     saved,
+    favorites,
     toggle,
     ids,
     setIds,
     counts,
     name,
     setName,
+    status,
+    setStatus,
     replies,
     send,
     open,

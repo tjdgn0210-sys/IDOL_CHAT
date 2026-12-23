@@ -48,8 +48,8 @@ export default function Chats() {
             }}
           />
           <Action
-            icon="person-add-outline"
-            label="아티스트 추가"
+            icon="people-outline"
+            label="아티스트 목록"
             press={() => router.navigate("/discover")}
           />
         </View>

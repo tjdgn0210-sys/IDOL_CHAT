@@ -1,86 +1,75 @@
 import { useState } from "react";
 import { View, Pressable } from "react-native";
+
 import {
   Page,
   Label,
   Avatar,
   Field,
-  Chips,
+  Action,
   useDemo,
   artists,
   line,
   flex,
-  useColors,
 } from "../../src/demo";
-const groups = ["전체", ...new Set(artists.map((a) => a.group))];
+import MyProfile from "../../src/components/MyProfile";
 export default function Discover() {
-  const d = useDemo(),
-    c = useColors();
-  const [query, set] = useState(""),
-    [group, choose] = useState(0);
+  const d = useDemo();
+  const [searching, search] = useState(false),
+    [query, set] = useState("");
+  const term = query.trim().toLowerCase();
   const list = artists
-    .filter(
-      (a) =>
-        (!group || a.group === groups[group]) &&
-        (a.name + a.group).toLowerCase().includes(query.trim().toLowerCase()),
-    )
-    .sort(
-      (a, b) => Number(d.ids.includes(a.id)) - Number(d.ids.includes(b.id)),
-    );
+    .filter((a) => (a.name + a.group).toLowerCase().includes(term))
+    .sort((a, b) => a.name.localeCompare(b.name, "ko"));
   return (
-    <Page label="아티스트">
-      <Field
-        placeholder="이름 또는 그룹 검색"
-        value={query}
-        onChangeText={set}
-      />
-      <Chips items={groups} value={group} choose={choose} />
-      {!query && !group && (
-        <>
-          <Label bold size={18}>
-            새로운 만남
-          </Label>
-          <View style={{ ...line, justifyContent: "space-around" }}>
-            {artists.slice(6).map((a) => (
-              <Pressable
-                key={a.id}
-                onPress={() => d.profile(a.id)}
-                style={{ gap: 7, alignItems: "center" }}
-              >
-                <Avatar id={a.id} size={85} square />
-                <Label bold>{a.name}</Label>
-                <Label muted size={11}>
-                  {a.group}
-                </Label>
-              </Pressable>
-            ))}
-          </View>
-        </>
+    <Page
+      label="아티스트"
+      action={
+        <Action
+          icon={searching ? "close" : "search-outline"}
+          label={searching ? "검색 닫기" : "검색"}
+          press={() => {
+            search(!searching);
+            set("");
+          }}
+        />
+      }
+    >
+      {searching ? (
+        <Field
+          autoFocus
+          placeholder="이름 또는 그룹 검색"
+          value={query}
+          onChangeText={set}
+        />
+      ) : (
+        <MyProfile />
       )}
-      <Label bold size={18}>
-        {list.length ? "아티스트 " + list.length : "검색 결과가 없어요"}
+      <View
+        style={{ height: 1, backgroundColor: d.dark ? "#33333d" : "#eeeef2" }}
+      />
+      <Label muted bold size={13}>
+        {term ? "검색 결과" : "친구"} {list.length}
       </Label>
-      {list.map(({ name, id, group }) => (
-        <Pressable key={id} onPress={() => d.profile(id)} style={line}>
-          <Avatar id={id} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <Label bold size={17}>
-              {name}
+      {!list.length && <Label muted>검색 결과가 없어요.</Label>}
+      {list.map((a) => (
+        <Pressable
+          key={a.id}
+          accessibilityRole="button"
+          onPress={() => d.profile(a.id)}
+          style={({ pressed }) => ({
+            ...line,
+            gap: 14,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <Avatar id={a.id} size={51} />
+          <View style={{ ...flex, gap: 4 }}>
+            <Label bold size={16}>
+              {a.name}
             </Label>
-            <Label muted size={12}>
-              {group}
-            </Label>
-          </View>
-          <View
-            style={{
-              backgroundColor: d.ids.includes(id) ? c.card : c.soft,
-              paddingVertical: 8,
-              paddingHorizontal: 14,
-              borderRadius: 20,
-            }}
-          >
-            <Label bold tint={!d.ids.includes(id)} size={13}>
-              {d.ids.includes(id) ? "구독 중" : "프로필 보기"}
+            <Label one muted size={13}>
+              {a.status}
             </Label>
           </View>
         </Pressable>

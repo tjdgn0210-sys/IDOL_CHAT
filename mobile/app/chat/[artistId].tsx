@@ -1,3 +1,4 @@
+import { PhotoMessage, albums } from "../../src/components/Photos";
 import { Cover, Drawer, palette } from "../../src/components/RoomOptions";
 import { useState, useRef } from "react";
 import {
@@ -24,7 +25,7 @@ import {
   Chips,
 } from "../../src/demo";
 import Bubble from "../../src/components/MessageBubble";
-import { Media, mediaType } from "../../src/components/Media";
+import { Media, clipsByArtist } from "../../src/components/Media";
 export default function Room() {
   const id = Number(useLocalSearchParams().artistId);
   const d = useDemo(),
@@ -114,8 +115,14 @@ export default function Room() {
           <Bubble body={d.roomName(id) + " 안녕 🫶"} saveId={id * 3} />
           <Bubble body={messages(id, d.roomName(id))[1]} saveId={id * 3 + 1} />
           <View style={{ marginLeft: 42, gap: 10, alignItems: "flex-start" }}>
-            <Media id={id} photo />
-            {!!mediaType(id) && <Media id={id} />}
+            {albums(id).map((items, n) => (
+              <PhotoMessage key={n} id={id} items={items} />
+            ))}
+            {clipsByArtist
+              .filter((clip) => clip.id === id)
+              .map((clip) => (
+                <Media key={clip.type} clip={clip} />
+              ))}
           </View>
           <Bubble body={a.last} time={a.time} saveId={id * 3 + 2} />
           {d.replies[id]?.map((r, i) => (

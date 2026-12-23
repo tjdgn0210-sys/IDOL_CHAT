@@ -1,19 +1,17 @@
 import { useState } from "react";
-import { Switch, View } from "react-native";
+import { Switch, View, Pressable } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
-  Avatar,
+  Label,
   Page,
-  Button,
+  useDemo,
+  useColors,
   line,
   flex,
-  useDemo,
-  artists,
-  Field,
-  Label,
   Action,
-  useColors,
 } from "../../src/demo";
+import MyProfile from "../../src/components/MyProfile";
 function Setting({
   text,
   value,
@@ -38,8 +36,34 @@ function Setting({
 export default function Me() {
   const d = useDemo(),
     c = useColors();
-  const [edit, set] = useState<string | null>(null),
-    [confirm, ask] = useState(-1);
+  const [expanded, set] = useState(false);
+  const rows = [
+    {
+      icon: "person-add-outline",
+      title: "아티스트 구독",
+      press: () => router.push("/subscriptions"),
+    },
+    {
+      icon: "heart-outline",
+      title: "내 구독 관리",
+      press: () => router.push("/subscriptions?view=mine"),
+    },
+    {
+      icon: "bag-outline",
+      title: "굿즈샵",
+      press: () => router.push("/subscriptions?view=goods"),
+    },
+    {
+      icon: "options-outline",
+      title: "화면 및 채팅",
+      press: () => set(!expanded),
+    },
+    {
+      icon: "log-in-outline",
+      title: "로그인 · 회원가입",
+      press: () => router.push("/login"),
+    },
+  ] as const;
   return (
     <Page
       label="내 정보"
@@ -51,90 +75,56 @@ export default function Me() {
         />
       }
     >
-      <View
-        style={{
-          ...line,
-          padding: 15,
-          borderRadius: 20,
-          backgroundColor: c.soft,
-        }}
-      >
-        <View style={flex}>
-          {edit === null ? (
-            <Label bold size={20}>
-              🌷 {d.name}
-            </Label>
-          ) : (
-            <Field
-              autoFocus
-              value={edit}
-              onChangeText={set}
-              maxLength={12}
-              placeholder="닉네임"
-            />
-          )}
-        </View>
-        <Button
-          label={edit === null ? "닉네임 변경" : "저장"}
-          press={() => {
-            if (edit === null) set(d.name);
-            else {
-              if (edit.trim()) d.setName(edit.trim());
-              set(null);
-            }
-          }}
-        />
-      </View>
-      <Label bold size={18}>
-        화면 및 채팅
-      </Label>
-      <Setting text="다크 모드" value={d.dark} set={d.setDark} />
-      <Setting text="큰 말풍선 글씨" value={d.large} set={d.setLarge} />
-      <Setting text="메시지 미리보기" value={d.preview} set={d.setPreview} />
-      <Label bold size={18}>
-        내 구독 {d.ids.length}
-      </Label>
-      <Label muted size={13}>
-        종 아이콘으로 알림을 설정해 보세요. 데모에서는 실제 푸시가 발송되지
-        않아요.
-      </Label>
-      {d.ids.map((i) => (
-        <View key={i} style={{ gap: 10 }}>
-          <View style={line}>
-            <Avatar id={i} size={43} />
+      <MyProfile center />
+      <View style={{ height: 1, backgroundColor: c.card }} />
+      {rows.map(({ icon, title, press }) => (
+        <View key={title} style={{ gap: 12 }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={press}
+            style={{ ...line, paddingVertical: 9 }}
+          >
+            <Ionicons name={icon} size={22} color={c.ink} />
             <View style={flex}>
-              <Label bold>{artists[i].name}</Label>
-              <Label muted size={12}>
-                함께한 지 {artists[i].days}일
-              </Label>
+              <Label size={16}>{title}</Label>
             </View>
-            <Action
-              icon={
-                d.mutes.includes(i)
-                  ? "notifications-off-outline"
-                  : "notifications-outline"
+            {icon === "heart-outline" && (
+              <Label tint bold>
+                {d.ids.length}명
+              </Label>
+            )}
+            <Ionicons
+              name={
+                icon === "options-outline"
+                  ? expanded
+                    ? "chevron-up"
+                    : "chevron-down"
+                  : "chevron-forward"
               }
-              label={artists[i].name + " 알림"}
-              press={() => d.toggle("mutes", i)}
+              size={17}
+              color={c.sub}
             />
-            <Button
-              light
-              label={confirm === i ? "취소" : "구독 해지"}
-              press={() => ask(confirm === i ? -1 : i)}
-            />
-          </View>
-          {confirm === i && (
-            <Button
-              label={artists[i].name + " 구독 해지 확정"}
-              press={() => {
-                d.setIds(d.ids.filter((x) => x !== i));
-                ask(-1);
+          </Pressable>
+          {icon === "options-outline" && expanded && (
+            <View
+              style={{
+                backgroundColor: c.card,
+                padding: 16,
+                borderRadius: 16,
+                gap: 16,
               }}
-            />
+            >
+              <Setting text="다크 모드" value={d.dark} set={d.setDark} />
+              <Setting text="큰 말풍선 글씨" value={d.large} set={d.setLarge} />
+              <Setting
+                text="메시지 미리보기"
+                value={d.preview}
+                set={d.setPreview}
+              />
+            </View>
           )}
         </View>
       ))}
-      <Button label="로그인 · 회원가입" press={() => router.push("/login")} />
     </Page>
   );
 }
