@@ -226,22 +226,9 @@
       scroll-snap-align: start;
     }
     .chat {
-      background: #f6f5fa;
-      padding: 15px;
-    }
-    .bubble {
-      max-width: 78%;
-      padding: 11px 14px;
-      background: white;
-      border-radius: 5px 18px 18px;
-      margin: 9px 0;
-      width: fit-content;
-      overflow-wrap: anywhere;
-    }
-    .mine {
-      margin-left: auto;
-      background: #ffe0ea;
-      border-radius: 18px 5px 18px 18px;
+      background: #c1d4e4;
+      padding: 16px 13px;
+      font-size: 15px;
     }
     .center {
       text-align: center;
@@ -272,17 +259,10 @@
     .active {
       background: #3262ca;
     }
-    .chat {
-      background: white;
-    }
-    .bubble,
     input,
     .pill:not(.active),
     .panel {
       background: #f4f6fa;
-    }
-    .mine {
-      background: #e4f1ff;
     }
     .filters .pill {
       background: white;
@@ -481,6 +461,45 @@
     form textarea {
       color: #202536;
     }
+    nav button { position: relative }
+    .badge {
+      display: inline-grid;
+      place-items: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 12px;
+      background: #e73359;
+      color: white;
+      font: bold 11px system-ui;
+    }
+    nav .badge { position: absolute; top: -4px; left: 54%; border: 2px solid white }
+    .person { display:flex; gap:9px; align-items:center; font-size:16px; font-weight:700 }
+    .person .av, .incoming .av, .incoming .initial { width:36px; height:36px; flex:none; border-radius:14px }
+    .chat .center { color:#394e64; font-size:12px }
+    .incoming, .outgoing { display:flex; gap:7px; margin:15px 0; align-items:end }
+    .incoming > :first-child { align-self:start }
+    .incoming > div { max-width:68%; min-width:0 }
+    .incoming b { display:block; color:#293d50; font-size:13px; margin-bottom:5px }
+    .outgoing { justify-content:flex-end }
+    .chat .bubble {
+      background:white;
+      max-width:100%;
+      margin:0;
+      width:fit-content;
+      overflow-wrap:anywhere;
+      white-space:pre-wrap;
+      line-height:1.45;
+      padding:9px 12px;
+      border-radius:3px 15px 15px;
+      box-shadow:0 1px 2px #20344b12;
+    }
+    .chat .mine { background:#ffe85a; max-width:73%; border-radius:15px 3px 15px 15px }
+    .chat time { font-size:11px; color:#43576a; white-space:nowrap }
+    .chat + form textarea { border-radius:18px; padding:10px 14px; line-height:1.4 }
+    .incoming .initial { line-height:36px }
+    .status { font-size:12px; color:#53657a; white-space:nowrap }
+    .status.wait { color:#275ac2 }
   </style>
   <main id="app"></main>
   <script>
@@ -577,9 +596,9 @@
     let state = {
       rooms: {
         1: [
-          [0, "운동 처음인데 주 3회도 괜찮아요?", 1900],
-          [1, "그럼요! 처음엔 하루씩 쉬면서 해봐요 😊", 1900],
-          [0, "등 운동은 뭐부터 할까요?", 1900],
+          [0, "운동 처음인데 주 3회도 괜찮아요?", 1900, Date.now() - 3600000],
+          [1, "그럼요! 처음엔 하루씩 쉬면서 해봐요 😊", 1900, Date.now() - 1800000],
+          [0, "등 운동은 뭐부터 할까요?", 1900, Date.now()],
         ],
       },
       saved: [],
@@ -594,11 +613,32 @@
         localStorage.closerBlue2 = JSON.stringify(state);
       } catch {}
     }
-    const rooms = state.rooms,
+    let rooms = state.rooms,
       saved = state.saved,
       ids = data.map((_, i) => i),
       members = () => ids.filter((i) => rooms[i]),
       pending = (i) => rooms[i]?.at(-1)?.[0] === 0;
+    // Message fields: sender, text, amount, sent time, opened by recipient.
+    const unread = (msg, sender) => msg?.[0] === sender && !msg[4];
+    const badge = (n) => n ? `<span class="badge" aria-label="새 메시지 ${n}개">${n}</span>` : "";
+    const fanAlerts = () => members().filter(j => unread(rooms[j].at(-1), 1)).length;
+    const statusText = (msg) => ["답장 대기", "답장 완료", "환불"][msg[0]];
+    function markRead(msg, sender) {
+      if (unread(msg, sender) && !document.hidden) {
+        msg[4] = true;
+        save();
+      }
+    }
+    function conversation(i, fan, messages) {
+      return messages.map(([sender, text, , sent]) => {
+        if (sender === 2) return `<p class="center">${esc(text)}</p>`;
+        const clock = sent ? `<time>${new Date(sent).toLocaleTimeString("ko-KR", {hour:"numeric", minute:"2-digit"})}</time>` : "";
+        if (sender === Number(studio))
+          return `<div class="outgoing">${clock}<div class="bubble mine">${esc(text)}</div></div>`;
+        const face = studio ? `<b class="initial">${fan[0]}</b>` : avatar(i);
+        return `<div class="incoming">${face}<div><b>${studio ? fan : data[i][0]}</b><div class="bubble">${esc(text)}</div></div>${clock}</div>`;
+      }).join("");
+    }
     let tab = 0,
       filter = 0,
       search = false,
@@ -622,7 +662,7 @@
         "<nav>" +
         ["크리에이터", "채팅", "피드", "보관함", "내 정보"]
           .map((n, i) =>
-            btn("go(" + i + ")", icon(i) + n, i === tab ? "on" : ""),
+            btn("go(" + i + ")", icon(i) + n + (i === 1 ? badge(fanAlerts()) : ""), i === tab ? "on" : ""),
           )
           .join("") +
         "</nav>";
@@ -654,17 +694,15 @@
         "openPage('" + mode + "'," + i + ")",
         avatar(i) +
           "<span><b>" +
-          (studio ? "다온 → " : "") +
+          (unread(rooms[i]?.at(-1), 1) ? badge(1) + " " : "") +
           name +
-          "</b><small>" +
+          '</b><small class="excerpt">' +
           (chat
             ? esc(rooms[i].at(-1)?.[1] || "첫 메시지를 보내보세요").slice(0, 36)
             : topic + " · " + net) +
           "</small></span>" +
           (chat
-            ? pending(i)
-              ? "<em>" + (studio ? "답장하기" : "답장 대기") + "</em>"
-              : ""
+            ? `<small class="status ${pending(i) ? "wait" : ""}">${statusText(rooms[i].at(-1))}</small>`
             : rooms[i]
               ? "<em>대화 보기</em>"
               : "<small>›</small>"),
@@ -812,7 +850,7 @@
       if (!draft || pending(i)) return;
       rooms[i] ??= [];
       if (!left() || !openSales(i)) return render();
-      rooms[i].push([0, draft, state.wallet.shift()]);
+      rooms[i].push([0, draft, state.wallet.shift(), Date.now()]);
       draft = "";
       state.lastAsked = i;
       state.due[i] = Date.now() + 48 * 3600000;
@@ -852,23 +890,52 @@
     ].map(([fan, q, hours, amount, reply]) => ({
       fan,
       due: Date.now() + hours * 3600000,
-      msg: [[0, q, amount], ...(reply ? [[1, reply, amount]] : [])],
+      msg: [[0, q, amount, Date.now() - (48 - hours) * 3600000],
+        ...(reply ? [[1, reply, amount, Date.now() - (47 - hours) * 3600000]] : [])],
     }));
+    if (!state.chatSamples) {
+      const sample = (speaker, text, minutes) =>
+        [speaker, text, 1900, Date.now() - minutes * 60000, minutes > 10];
+      rooms[0] ??= [
+        sample(0, "봄 웜톤인데 어떤 립이 잘 어울릴까요?", 85),
+        sample(1, "맑은 코랄 추천해요 🍑", 70),
+        sample(0, "평소에 매트한 것만 썼는데 글로시한 것도 괜찮을까요?", 58),
+        sample(1, "그럼요! 입술 가운데에만 살짝 얹어 보세요.", 45),
+        sample(0, "블러셔도 같은 색으로 맞출까요?", 26),
+        sample(1, "네, 살구색으로 연하게 발라주면 자연스러워요 🧡", 3),
+      ];
+      rooms[2] ??= [
+        sample(0, "흰 셔츠에 청바지, 너무 심심할까요?", 96),
+        sample(1, "얇은 브라운 벨트를 더해 보세요!", 79),
+        sample(0, "신발은 운동화도 괜찮아요?", 32),
+        sample(1, "크림색 스니커즈가 잘 어울려요 👟", 9),
+      ];
+      for (const [fan, hours, question] of [
+        ["서연", 0.5, "러닝 전에 어떤 준비 운동을 해요?"],
+        ["준호", 1.4, "스쿼트 자세는 어떻게 확인하세요?"],
+        ["예린", 6, "집에서 덤벨 없이 할 운동 추천해 주세요!"],
+      ]) {
+        state.examples.push({fan, due: Date.now() + hours * 3600000,
+          msg: [[0, question, 1900, Date.now() - (48 - hours) * 3600000]]});
+      }
+      state.chatSamples = true;
+    }
     save();
     let account = 1,
       view = 0,
       thread = -1,
-      historyOnly = false;
+      inboxFilter = 0;
     const notes = {};
     function enter(i = 1) {
       account = Number(i);
+      inboxFilter = 0;
       studio = true;
       stack = [];
       switchView(0);
     }
     let listParent = 0;
     function switchView(v, t = -1, parent = 0) {
-      if (v !== view || t < 0 && thread < 0) listParent = parent;
+      if (v !== view || (t < 0 && thread < 0)) listParent = parent;
       view = v;
       thread = t;
       render();
@@ -892,8 +959,9 @@
       const t = e.target.elements.answer.value.trim();
       if (!t) return;
       if (p.last[0] !== 0) return render();
-      p.msg.push([1, t, p.last[2]]);
+      p.msg.push([1, t, p.last[2], Date.now()]);
       delete notes[account + "-" + thread];
+      if (view === 1) inboxFilter = 1;
       save();
       render();
     }
@@ -930,21 +998,23 @@
       const item = (p) =>
         btn(
           "switchView(" + view + "," + p.id + ")",
-          `<b class="initial">${p.fan[0]}</b><span><b>${p.fan}</b><small class="excerpt">${esc(p.last[1])}</small></span><small class="${p.last[0] === 0 ? (urgent.includes(p) ? "soon" : "on") : ""}">${p.last[0] === 0 ? time(p) : p.last[0] === 1 ? "답장 완료" : "환불"}</small>`,
+          `<b class="initial">${p.fan[0]}</b><span><b>${p.fan} ${badge(unread(p.last, 0) ? 1 : 0)}</b><small class="excerpt">${esc(p.last[1])}</small></span><small class="${p.last[0] === 0 ? (urgent.includes(p) ? "soon" : "on") : ""}">${p.last[0] === 0 ? time(p) : p.last[0] === 1 ? "답장 완료" : "환불"}</small>`,
           "row",
         );
       const inbox = (arr) =>
         arr.map(item).join("") || '<p class="center">표시할 대화가 없어요.</p>';
       if (thread >= 0) {
         const p = list.find((x) => x.id === thread);
+        markRead(p.last, 0);
         app.innerHTML =
-          `<header>${btn("switchView(" + view + ")", icon(5) + (view ? "질문함" : "홈"), "return-link")}<span>${p.fan}<small>${name} 계정</small></span>${view ? btn("switchView(0)", icon(9) + " 홈", "return-link on") : "<span></span>"}</header><section class="chat"><small class="center">${p.last[0] === 0 ? "답장 기한 · " + new Date(p.due).toLocaleString("ko-KR") : "지난 대화"}</small>${p.msg.map(([s, t]) => '<div class="bubble ' + (s === 1 ? "mine" : "") + '">' + esc(t) + "</div>").join("")}</section>` +
+          `<header>${btn("switchView(" + view + ")", icon(5) + (view ? "질문함" : "홈"), "return-link")}<span class="person">${avatar(i)}<span>${p.fan}<small>${name} 계정</small></span></span>${view ? btn("switchView(0)", icon(9) + " 홈", "return-link on") : "<span></span>"}</header>
+          <section class="chat"><small class="center">${p.last[0] === 0 ? time(p) : statusText(p.last)}</small>${conversation(i, p.fan, p.msg)}</section>` +
           (p.last[0] === 0
-            ? `<form onsubmit="reply(event)"><textarea name="answer" required maxlength="500" rows="3" placeholder="직접 답장하기" oninput="notes[account+'-'+thread]=this.value">${esc(notes[i + "-" + thread] || "")}</textarea><button class="pill active">전송</button></form>`
+            ? `<form onsubmit="reply(event)"><textarea name="answer" required maxlength="500" rows="1" placeholder="답장 입력" oninput="notes[account+'-'+thread]=this.value">${esc(notes[i + "-" + thread] || "")}</textarea><button class="pill active">전송</button></form>`
             : btn(
                 "switchView(" + view + ")",
                 p.last[0] === 1
-                  ? "답장 완료 · 목록으로"
+                  ? "목록으로"
                   : "기한 만료 · 목록으로",
                 "row on",
               ));
@@ -952,19 +1022,27 @@
         box.scrollTop = box.scrollHeight;
         return;
       }
+      const alerts = queue.filter(p => unread(p.last, 0)).length;
       let content = "";
       if (view === 0)
-        content = `<div class="row"><span><b>답장 마감 임박</b><small>3시간 이내에 마감되는 질문</small></span>${btn("historyOnly=false;switchView(1)", "전체 보기 ›", "on")}</div>
-          ${urgent.length ? inbox(urgent) : '<p class="center">마감이 임박한 질문이 없어요.</p>'}`;
-      if (view === 1)
-        content = `<div class="filters">${["답장 대기 " + queue.length, "지난 대화"].map((t, k) => btn("historyOnly=" + !!k + ";render()", t, "pill " + (!!k === historyOnly ? "active" : ""))).join("")}</div>${inbox(historyOnly ? list.filter((p) => p.last[0] !== 0) : queue)}`;
+        content = `<div class="row"><span><b>답장 마감 임박</b><small>3시간 이내에 마감되는 질문</small></span>${btn("inboxFilter=0;switchView(1)", "전체 보기 ›", "on")}</div>
+          ${urgent.length ? inbox(urgent) : '<p class="center">마감 임박 질문이 없어요.</p>'}`;
+      if (view === 1) {
+        const labels = ["답장 대기 " + queue.length, "답장 완료"];
+        if (list.some(p => p.last[0] === 2)) labels.push("환불");
+        const tabs = labels.map((label, k) =>
+          btn("inboxFilter=" + k + ";render()", label, "pill " + (k === inboxFilter ? "active" : ""))
+        ).join("");
+        const shown = inboxFilter ? list.filter(p => p.last[0] === inboxFilter) : queue;
+        content = `<div class="filters">${tabs}</div>${inbox(shown)}`;
+      }
       if (view === 2)
         content = `<div class="panel"><small>누적 예상 정산액</small><strong>${won(netPay)}</strong><p>답장 완료 매출　${won(gross)}<br>수수료 20%　−${won(gross - netPay)}</p><small>체험용 금액 · 세금 및 결제 비용 제외</small></div><h3>답장 완료 매출 · ${logged.length}건</h3>${logged.map(([f, n]) => '<div class="row"><span>' + f + "</span>" + won(n) + "</div>").join("")}`;
       if (view === 3)
-        content = `<div class="row">${avatar(i)}<span>${name}<small>${topic} · @${handle}</small></span></div><div class="stats">${btn("historyOnly=false;switchView(1,-1,3)", "<small>답장 대기</small><strong>" + queue.length + "건</strong>")}${btn("switchView(2,-1,3)", "<small>예상 정산액 ›</small><strong>" + won(netPay) + "</strong>")}</div><form class="edit" onsubmit="settings(event)"><label>공개 소개글<textarea rows="3" name="about" maxlength="100">${esc(state.settings[i]?.bio || bio)}</textarea></label><label><input type="checkbox" name="sales" ${openSales(i) ? "checked" : ""}> 새 질문 접수</label><small>접수를 멈춰도 이미 받은 질문에는 답장할 수 있어요.</small><button class="cta">저장</button></form>`;
+        content = `<div class="row">${avatar(i)}<span>${name}<small>${topic} · @${handle}</small></span></div><div class="stats">${btn("inboxFilter=0;switchView(1,-1,3)", "<small>답장 대기</small><strong>" + queue.length + "건</strong>")}${btn("switchView(2,-1,3)", "<small>예상 정산액 ›</small><strong>" + won(netPay) + "</strong>")}</div><form class="edit" onsubmit="settings(event)"><label>공개 소개글<textarea rows="3" name="about" maxlength="100">${esc(state.settings[i]?.bio || bio)}</textarea></label><label><input type="checkbox" name="sales" ${openSales(i) ? "checked" : ""}> 새 질문 접수</label><small>접수를 멈춰도 이미 받은 질문에는 답장할 수 있어요.</small><button class="cta">저장</button></form>`;
       if (view === 1 || view === 2)
         content = `<div class="row">${btn("switchView(" + listParent + ")", icon(5) + (listParent ? "프로필" : "홈"), "return-link on")}<b>${view === 1 ? "질문함" : "정산"}</b></div>` + content;
-      app.innerHTML = `<header><select aria-label="체험 계정" onchange="enter(this.value)">${ids.map((j) => '<option value="' + j + '" ' + (i === j ? "selected" : "") + ">" + data[j][0] + " 스튜디오" + (pending(j) ? " •" : "") + "</option>").join("")}</select>${btn("go(4)", "이용자 모드", "pill")}</header><section>${content}</section><nav>${["홈", "질문함", "정산", "프로필"].map((n, k) => btn("historyOnly=false;switchView(" + k + ")", icon([9, 1, 7, 4][k]) + n, k === view ? "on" : "")).join("")}</nav>`;
+      app.innerHTML = `<header><select aria-label="체험 계정" onchange="enter(this.value)">${ids.map((j) => '<option value="' + j + '" ' + (i === j ? "selected" : "") + ">" + data[j][0] + " 스튜디오" + ((unread(rooms[j]?.at(-1), 0) || (j === 1 && state.examples.some(p => unread(p.msg.at(-1), 0)))) ? " •" : "") + "</option>").join("")}</select>${btn("go(4)", "이용자 모드", "pill")}</header><section>${content}</section><nav>${["홈", "질문함", "정산", "프로필"].map((n, k) => btn("inboxFilter=0;switchView(" + k + ")", icon([9, 1, 7, 4][k]) + n + (k === 1 ? badge(alerts) : ""), k === view ? "on" : "")).join("")}</nav>`;
     }
     function render() {
       let [page, i] = stack.at(-1) || [],
@@ -1010,43 +1088,12 @@
           ) +
           "</footer>";
       } else if (page === "room") {
-        html =
-          "<header>" +
-          back() +
-          btn(
-            studio ? "pop()" : "openPage('profile'," + i + ")",
-            (studio ? "다온" : name) +
-              '<small class="center">1:1 채팅 · ' +
-              (studio ? name + " 계정" : net) +
-              "</small>",
-          ) +
-          '<span></span></header><section class="chat"><small class="center">🔒  대화권 ' +
-          left(i) +
-          "회 남음 · 체험 모드</small>" +
-          rooms[i]
-            .map(
-              ([sender, t]) =>
-                '<div class="bubble ' +
-                (sender === Number(studio) ? "mine" : "") +
-                '">' +
-                esc(t) +
-                "</div>",
-            )
-            .join("") +
-          "</section>" +
-          ('<footer class="center">' +
-            (pending(i)
-              ? "답장 대기 · " +
-                new Date(state.due[i]).toLocaleString("ko-KR") +
-                "까지"
-              : studio
-                ? "대화 종료"
-                : btn(
-                    "ask(" + i + ")",
-                    left(i) ? "새 질문 작성하기 · 1회 사용" : "대화권 선택하기",
-                    "pill on",
-                  )) +
-            "</footer>");
+        const last = rooms[i].at(-1);
+        markRead(last, 1);
+        html = `<header>${back()}${btn("openPage('profile'," + i + ")", avatar(i) + name, "person")}<span></span></header>
+          <section class="chat">${conversation(i, "", rooms[i])}</section>
+          <footer class="center"><small>${statusText(last)}${pending(i) ? " · " + new Date(state.due[i]).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit"}) + "까지" : ""}</small>
+          ${pending(i) ? "" : btn("ask(" + i + ")", left() ? "질문하기 · 1회" : "대화권 구매", "pill on")}</footer>`;
       } else if (tab === 0)
         html =
           "<header><h1>크리에이터</h1><div>" +
@@ -1120,6 +1167,7 @@
           "</header><section>" +
           (tab === 1
             ? members()
+                .sort((a,b) => (rooms[b].at(-1)[3] || 0) - (rooms[a].at(-1)[3] || 0))
                 .map((j) => row(j, "room"))
                 .join("")
             : "<h3>저장한 크리에이터</h3>" +
@@ -1150,6 +1198,18 @@
         app.querySelectorAll("video").forEach((v) => watcher.observe(v));
       }
     }
+    // Keep the two demo roles in sync across tabs without replacing an open editor.
+    window.addEventListener("storage", (event) => {
+      if (event.key !== "closerBlue2" || !event.newValue) return;
+      state = JSON.parse(localStorage.closerBlue2);
+      rooms = state.rooms;
+      saved = state.saved;
+      if (!app.querySelector("dialog[open], textarea:focus, input:focus") && !(studio && view === 3)) render();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && (studio ? thread >= 0 : stack.at(-1)?.[0] === "room"))
+        render();
+    });
     setInterval(() => {
       if (
         ((studio && view !== 3) ||
