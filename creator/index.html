@@ -496,6 +496,10 @@
     }
     .chat .mine { background:#3262ca; color:white; max-width:73%; border-radius:15px 3px 15px 15px }
     .chat time { font-size:11px; color:#43576a; white-space:nowrap }
+    .composer { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:10px 14px; gap:7px 10px }
+    .composer small { grid-column:1/-1; font-size:12px; text-align:center }
+    .composer textarea { min-width:0; field-sizing:content; max-height:125px; font-size:16px }
+    .composer button:disabled { background:#e9edf4; color:#727d90 }
     .chat + form textarea { border-radius:18px; padding:10px 14px; line-height:1.4 }
     .incoming .initial { line-height:36px }
     .status { font-size:12px; color:#53657a; white-space:nowrap }
@@ -780,8 +784,8 @@
       { n: 3, cost: 4900, label: "프라이빗 톡" },
       { n: 10, cost: 12900, label: "스페셜 톡" },
     ];
-    let selected = 1,
-      draft = "";
+    let selected = 1;
+    const drafts = {};
     const left = () => state.wallet.length;
     // Keep historical single-question payments at their original prices.
     if (!state.passes) {
@@ -846,6 +850,13 @@
       );
       state.orders.unshift(n + "회 충전 · " + won(cost));
       save();
+      const [page, i] = stack.at(-1) || [];
+      if (page === "profile" || page === "room") {
+        if (page === "profile") openPage("room", i);
+        else render();
+        app.querySelector(".composer textarea")?.focus();
+        return;
+      }
       render();
       modal(
         "<h2>충전 완료 · 총 " +
@@ -855,55 +866,36 @@
           btn("render()", "닫기", "cancel"),
       );
     }
-    function ask(i) {
-      if (!openSales(i)) return alert("지금은 새 질문을 받지 않아요.");
-      if (!left()) return storePass();
-      draft = "";
-      checkout(i, false);
+    function composer(i, last) {
+      if (pending(i)) {
+        const deadline = new Date(state.due[i]).toLocaleString("ko-KR", {
+          month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit"
+        });
+        return `<footer class="center"><small>답장 대기 · ${deadline}까지</small></footer>`;
+      }
+      if (!openSales(i)) return '<footer class="center">질문 접수 중지</footer>';
+      const status = last ? statusText(last) + " · " : "";
+      if (!left()) return `<footer class="center"><small>${status}대화권 0회</small>
+        ${btn("storePass()", "대화권 구매", "pill on")}</footer>`;
+      const draft = drafts[i] || "";
+      return `<form class="composer" onsubmit="submitQuestion(event,${i})">
+        <small>${status}대화권 ${left()}회 남음 · 전송 시 1회 사용</small>
+        <textarea name="message" aria-label="메시지 입력" placeholder="메시지 입력" rows="1" required maxlength="500"
+          oninput="drafts[${i}]=this.value;this.form.querySelector('button').disabled=!this.value.trim()">${esc(draft)}</textarea>
+        <button class="pill active" ${draft.trim() ? "" : "disabled"}>전송</button>
+      </form>`;
     }
-    function checkout(i, confirming) {
-      modal(
-        "<h2>" +
-          data[i][0] +
-          "님에게 질문하기</h2>" +
-          (confirming
-            ? '<p class="panel">' + esc(draft) + "</p>"
-            : '<textarea rows="4" maxlength="500" placeholder="질문을 적어 주세요">' +
-              esc(draft) +
-              "</textarea>") +
-          "<small>공통 대화권 " +
-          left() +
-          "회 중 1회 사용 · 추가 결제 없음<br>48시간 내 미답장 시 " +
-          won(state.wallet[0]) +
-          " 환불</small>" +
-          btn(
-            confirming ? "submitQuestion(" + i + ")" : "review(" + i + ")",
-            confirming ? "1회 사용해 보내기" : "질문 검토하기",
-            "cta",
-          ) +
-          btn(
-            confirming ? "checkout(" + i + ",false)" : "render()",
-            confirming ? "수정하기" : "취소",
-            "cancel",
-          ),
-      );
-    }
-    function review(i) {
-      const t = document.querySelector("textarea");
-      draft = t.value.trim();
-      if (draft) checkout(i, true);
-      else t.focus();
-    }
-    function submitQuestion(i) {
-      if (!draft || pending(i)) return;
+    function submitQuestion(event, i) {
+      event.preventDefault();
+      const text = event.currentTarget.elements.message.value.trim();
+      if (!text) return;
+      if (pending(i) || !left() || !openSales(i)) return render();
       rooms[i] ??= [];
-      if (!left() || !openSales(i)) return render();
-      rooms[i].push([0, draft, state.wallet.shift(), Date.now()]);
-      draft = "";
+      rooms[i].push([0, text, state.wallet.shift(), Date.now()]);
+      delete drafts[i];
       state.lastAsked = i;
       state.due[i] = Date.now() + 48 * 3600000;
       save();
-      stack = [["room", i]];
       render();
     }
     function expire() {
@@ -1172,24 +1164,23 @@
           left() +
           "회 남음<br>질문 하나에 직접 답장 한 번 · 48시간 내 미답장 시 회차 환불</small>" +
           btn(
-            rooms[i] ? "openPage('room'," + i + ")" : "ask(" + i + ")",
+            rooms[i] || left() ? "openPage('room'," + i + ")" : openSales(i) ? "storePass()" : "render()",
             rooms[i]
               ? "대화 이어가기"
               : openSales(i)
                 ? left()
-                  ? "질문 작성하기"
+                  ? "채팅 시작하기"
                   : "공통 대화권 구매"
                 : "접수 일시 중지",
             "cta",
           ) +
           "</footer>";
       } else if (page === "room") {
-        const last = rooms[i].at(-1);
+        const last = rooms[i]?.at(-1);
         markRead(last, 1);
         html = `<header class="chat-title">${back()}${btn("openPage('profile'," + i + ")", `${name}<small>@${handle}</small>`, "person")}</header>
-          <section class="chat">${conversation(i, "", rooms[i])}</section>
-          <footer class="center"><small>${statusText(last)}${pending(i) ? " · " + new Date(state.due[i]).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit"}) + "까지" : ""}</small>
-          ${pending(i) ? "" : btn("ask(" + i + ")", left() ? "질문하기 · 1회" : "대화권 구매", "pill on")}</footer>`;
+          <section class="chat">${last ? conversation(i, "", rooms[i]) : `<p class="center">${name}님에게 첫 메시지를 보내세요</p>`}</section>
+          ${composer(i, last)}`;
       } else if (tab === 0)
         html =
           '<header class="directory-bar">' + bell() + "<h1>크리에이터</h1><div>" +
