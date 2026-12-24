@@ -447,6 +447,13 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .return-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      gap: 4px;
+      font-size: 15px;
+    }
     .soon {
       color: #bc421d;
     }
@@ -549,6 +556,7 @@
       "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
       "M5 21V3h14v18l-7-5z",
       "M12 20V4M5 11l7-7 7 7",
+      "M3 10L12 2l9 8v11h-6v-7H9v7H3z",
     ];
     const icon = (i) =>
       '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="' +
@@ -858,7 +866,9 @@
       stack = [];
       switchView(0);
     }
-    function switchView(v, t = -1) {
+    let listParent = 0;
+    function switchView(v, t = -1, parent = 0) {
+      if (v !== view || t < 0 && thread < 0) listParent = parent;
       view = v;
       thread = t;
       render();
@@ -904,6 +914,8 @@
       const queue = list
         .filter((p) => p.last[0] === 0)
         .sort((a, b) => a.due - b.due);
+      const now = Date.now();
+      const urgent = queue.filter((p) => p.due > now && p.due - now <= 3 * 3600000);
       const logged = list.flatMap((p) =>
         p.msg.filter((m) => m[0] === 1).map((m) => [p.fan, m[2]]),
       );
@@ -918,7 +930,7 @@
       const item = (p) =>
         btn(
           "switchView(" + view + "," + p.id + ")",
-          `<b class="initial">${p.fan[0]}</b><span><b>${p.fan}</b><small class="excerpt">${esc(p.last[1])}</small></span><small class="${p.last[0] === 0 ? (p.due - Date.now() < 10800000 ? "soon" : "on") : ""}">${p.last[0] === 0 ? time(p) : p.last[0] === 1 ? "답장 완료" : "환불"}</small>`,
+          `<b class="initial">${p.fan[0]}</b><span><b>${p.fan}</b><small class="excerpt">${esc(p.last[1])}</small></span><small class="${p.last[0] === 0 ? (urgent.includes(p) ? "soon" : "on") : ""}">${p.last[0] === 0 ? time(p) : p.last[0] === 1 ? "답장 완료" : "환불"}</small>`,
           "row",
         );
       const inbox = (arr) =>
@@ -926,7 +938,7 @@
       if (thread >= 0) {
         const p = list.find((x) => x.id === thread);
         app.innerHTML =
-          `<header>${btn("switchView(" + view + ")", icon(5))}${p.fan}<small>${name} 계정</small></header><section class="chat"><small class="center">${p.last[0] === 0 ? "답장 기한 · " + new Date(p.due).toLocaleString("ko-KR") : "지난 대화"}</small>${p.msg.map(([s, t]) => '<div class="bubble ' + (s === 1 ? "mine" : "") + '">' + esc(t) + "</div>").join("")}</section>` +
+          `<header>${btn("switchView(" + view + ")", icon(5) + (view ? "질문함" : "홈"), "return-link")}<span>${p.fan}<small>${name} 계정</small></span>${view ? btn("switchView(0)", icon(9) + " 홈", "return-link on") : "<span></span>"}</header><section class="chat"><small class="center">${p.last[0] === 0 ? "답장 기한 · " + new Date(p.due).toLocaleString("ko-KR") : "지난 대화"}</small>${p.msg.map(([s, t]) => '<div class="bubble ' + (s === 1 ? "mine" : "") + '">' + esc(t) + "</div>").join("")}</section>` +
           (p.last[0] === 0
             ? `<form onsubmit="reply(event)"><textarea name="answer" required maxlength="500" rows="3" placeholder="직접 답장하기" oninput="notes[account+'-'+thread]=this.value">${esc(notes[i + "-" + thread] || "")}</textarea><button class="pill active">전송</button></form>`
             : btn(
@@ -942,16 +954,17 @@
       }
       let content = "";
       if (view === 0)
-        content = `<div class="row">${avatar(i)}<span><b>${name}</b><small>${net} · @${handle}</small></span>${btn("switchView(3)", openSales(i) ? "접수 중" : "접수 중지", "pill on")}</div>
-    <div class="stats">${btn("historyOnly=false;switchView(1)", "<small>답장 대기</small><strong>" + queue.length + "건</strong>")}${btn("switchView(2)", "<small>예상 정산액 ›</small><strong>" + won(netPay) + "</strong>")}</div>
-    <div class="row"><span><b>마감이 가까운 질문</b></span>${btn("historyOnly=false;switchView(1)", "전체 보기 ›", "on")}</div>${inbox(queue.slice(0, 4))}`;
+        content = `<div class="row"><span><b>답장 마감 임박</b><small>3시간 이내에 마감되는 질문</small></span>${btn("historyOnly=false;switchView(1)", "전체 보기 ›", "on")}</div>
+          ${urgent.length ? inbox(urgent) : '<p class="center">마감이 임박한 질문이 없어요.</p>'}`;
       if (view === 1)
         content = `<div class="filters">${["답장 대기 " + queue.length, "지난 대화"].map((t, k) => btn("historyOnly=" + !!k + ";render()", t, "pill " + (!!k === historyOnly ? "active" : ""))).join("")}</div>${inbox(historyOnly ? list.filter((p) => p.last[0] !== 0) : queue)}`;
       if (view === 2)
         content = `<div class="panel"><small>누적 예상 정산액</small><strong>${won(netPay)}</strong><p>답장 완료 매출　${won(gross)}<br>수수료 20%　−${won(gross - netPay)}</p><small>체험용 금액 · 세금 및 결제 비용 제외</small></div><h3>답장 완료 매출 · ${logged.length}건</h3>${logged.map(([f, n]) => '<div class="row"><span>' + f + "</span>" + won(n) + "</div>").join("")}`;
       if (view === 3)
-        content = `<div class="row">${avatar(i)}<span>${name}<small>${topic} · @${handle}</small></span></div><form class="edit" onsubmit="settings(event)"><label>공개 소개글<textarea rows="3" name="about" maxlength="100">${esc(state.settings[i]?.bio || bio)}</textarea></label><label><input type="checkbox" name="sales" ${openSales(i) ? "checked" : ""}> 새 질문 접수</label><small>접수를 멈춰도 이미 받은 질문에는 답장할 수 있어요.</small><button class="cta">저장</button></form>`;
-      app.innerHTML = `<header><select aria-label="체험 계정" onchange="enter(this.value)">${ids.map((j) => '<option value="' + j + '" ' + (i === j ? "selected" : "") + ">" + data[j][0] + " 스튜디오" + (pending(j) ? " •" : "") + "</option>").join("")}</select>${btn("go(4)", "이용자 모드", "pill")}</header><section>${content}</section><nav>${["홈", "질문함", "정산", "프로필"].map((n, k) => btn("historyOnly=false;switchView(" + k + ")", icon([0, 1, 7, 4][k]) + n, k === view ? "on" : "")).join("")}</nav>`;
+        content = `<div class="row">${avatar(i)}<span>${name}<small>${topic} · @${handle}</small></span></div><div class="stats">${btn("historyOnly=false;switchView(1,-1,3)", "<small>답장 대기</small><strong>" + queue.length + "건</strong>")}${btn("switchView(2,-1,3)", "<small>예상 정산액 ›</small><strong>" + won(netPay) + "</strong>")}</div><form class="edit" onsubmit="settings(event)"><label>공개 소개글<textarea rows="3" name="about" maxlength="100">${esc(state.settings[i]?.bio || bio)}</textarea></label><label><input type="checkbox" name="sales" ${openSales(i) ? "checked" : ""}> 새 질문 접수</label><small>접수를 멈춰도 이미 받은 질문에는 답장할 수 있어요.</small><button class="cta">저장</button></form>`;
+      if (view === 1 || view === 2)
+        content = `<div class="row">${btn("switchView(" + listParent + ")", icon(5) + (listParent ? "프로필" : "홈"), "return-link on")}<b>${view === 1 ? "질문함" : "정산"}</b></div>` + content;
+      app.innerHTML = `<header><select aria-label="체험 계정" onchange="enter(this.value)">${ids.map((j) => '<option value="' + j + '" ' + (i === j ? "selected" : "") + ">" + data[j][0] + " 스튜디오" + (pending(j) ? " •" : "") + "</option>").join("")}</select>${btn("go(4)", "이용자 모드", "pill")}</header><section>${content}</section><nav>${["홈", "질문함", "정산", "프로필"].map((n, k) => btn("historyOnly=false;switchView(" + k + ")", icon([9, 1, 7, 4][k]) + n, k === view ? "on" : "")).join("")}</nav>`;
     }
     function render() {
       let [page, i] = stack.at(-1) || [],
