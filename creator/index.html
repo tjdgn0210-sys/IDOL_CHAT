@@ -500,6 +500,21 @@
     .incoming .initial { line-height:36px }
     .status { font-size:12px; color:#53657a; white-space:nowrap }
     .status.wait { color:#275ac2 }
+    .bell { position:relative; min-width:40px; height:40px }
+    .bell .badge { position:absolute; right:0; top:0 }
+    .studio-bar { gap:6px; font-size:17px; padding-inline:14px }
+    .studio-bar select { flex:1; min-width:0 }
+    .studio-bar .pill { white-space:nowrap }
+    .notice-list { max-height:55vh; overflow:auto }
+    .notice-list .row { padding-inline:0 }
+    .notice-list .av { width:42px; height:42px }
+    .chat-title { display:grid; grid-template-columns:44px 1fr 44px }
+    .chat-title .person { justify-self:center; text-align:left }
+    .chat-title .av { width:40px; height:40px }
+    .incoming button { align-self:start }
+    .incoming button .av { display:block }
+    .chat-title small { margin-top:2px }
+    .chat { word-break:keep-all }
   </style>
   <main id="app"></main>
   <script>
@@ -635,7 +650,7 @@
         const clock = sent ? `<time>${new Date(sent).toLocaleTimeString("ko-KR", {hour:"numeric", minute:"2-digit"})}</time>` : "";
         if (sender === Number(studio))
           return `<div class="outgoing">${clock}<div class="bubble mine">${esc(text)}</div></div>`;
-        const face = studio ? `<b class="initial">${fan[0]}</b>` : avatar(i);
+        const face = studio ? `<b class="initial">${fan[0]}</b>` : btn("openPage('profile'," + i + ")", avatar(i), "chat-avatar");
         return `<div class="incoming">${face}<div><b>${studio ? fan : data[i][0]}</b><div class="bubble">${esc(text)}</div></div>${clock}</div>`;
       }).join("");
     }
@@ -654,7 +669,7 @@
         '">' +
         label +
         "</button>",
-      avatar = (i) => '<img class="av" src="' + pics[i] + '">',
+      avatar = (i) => '<img class="av" alt="' + data[i][0] + ' 프로필" src="' + pics[i] + '">',
       back = () =>
         btn("pop()", icon(5) + '<small style="display:none">뒤로</small>'),
       head = (t) => "<header>" + back() + t + "<span></span></header>",
@@ -943,14 +958,50 @@
     function openSales(i) {
       return !state.settings[i]?.paused;
     }
-    function people() {
+    function people(owner = account) {
       const list = [
-        { fan: "다온", msg: rooms[account] || [], due: state.due[account] },
+        { fan: "다온", msg: rooms[owner] || [], due: state.due[owner] },
       ];
-      if (account === 1) list.push(...state.examples);
+      if (owner === 1) list.push(...state.examples);
       return list
         .map((p, id) => ({ ...p, id, last: p.msg.at(-1) }))
         .filter((p) => p.last);
+    }
+    // In the demo the studio switcher covers all creator accounts.
+    function notices() {
+      const items = studio
+        ? ids.flatMap(i => people(i).filter(p => unread(p.last, 0))
+            .map(p => ({ i, id:p.id, title:p.fan + " → " + data[i][0], msg:p.last })))
+        : members().filter(i => unread(rooms[i].at(-1), 1))
+            .map(i => ({ i, id:0, title:data[i][0], msg:rooms[i].at(-1) }));
+      return items.sort((a,b) => (b.msg[3] || 0) - (a.msg[3] || 0));
+    }
+    function bell() {
+      return `<button class="bell" aria-label="채팅 알림" onclick="showNotices()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M5 10a7 7 0 0114 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM9 20q3 4 6 0"/>
+        </svg>${badge(notices().length)}</button>`;
+    }
+    function showNotices() {
+      const rows = notices().map(({i,id,title,msg}) => btn(
+        `openNotice(${i},${id})`,
+        `${avatar(i)}<span><b>${title}</b><small class="excerpt">${esc(msg[1])}</small></span>›`, "row"
+      )).join("");
+      modal(`<h2>채팅 알림</h2><div class="notice-list">${rows || "<p>새 메시지가 없어요.</p>"}</div>
+        ${btn("this.closest('dialog').close()", "닫기", "cancel")}`);
+    }
+    function openNotice(i, id) {
+      if (studio) {
+        account = i;
+        inboxFilter = 0;
+        listParent = 0;
+        switchView(1, id);
+      } else {
+        tab = 1;
+        pos = 0;
+        stack = [["room", i]];
+        render();
+      }
     }
     function reply(e) {
       e.preventDefault();
@@ -1007,7 +1058,11 @@
         const p = list.find((x) => x.id === thread);
         markRead(p.last, 0);
         app.innerHTML =
-          `<header>${btn("switchView(" + view + ")", icon(5) + (view ? "질문함" : "홈"), "return-link")}<span class="person">${avatar(i)}<span>${p.fan}<small>${name} 계정</small></span></span>${view ? btn("switchView(0)", icon(9) + " 홈", "return-link on") : "<span></span>"}</header>
+          `<header class="chat-title">
+            <button aria-label="뒤로" onclick="switchView(${view})">${icon(5)}</button>
+            <span class="person"><span>${p.fan}<small>${name} 스튜디오</small></span></span>
+            ${bell()}
+          </header>
           <section class="chat"><small class="center">${p.last[0] === 0 ? time(p) : statusText(p.last)}</small>${conversation(i, p.fan, p.msg)}</section>` +
           (p.last[0] === 0
             ? `<form onsubmit="reply(event)"><textarea name="answer" required maxlength="500" rows="1" placeholder="답장 입력" oninput="notes[account+'-'+thread]=this.value">${esc(notes[i + "-" + thread] || "")}</textarea><button class="pill active">전송</button></form>`
@@ -1040,9 +1095,9 @@
         content = `<div class="panel"><small>누적 예상 정산액</small><strong>${won(netPay)}</strong><p>답장 완료 매출　${won(gross)}<br>수수료 20%　−${won(gross - netPay)}</p><small>체험용 금액 · 세금 및 결제 비용 제외</small></div><h3>답장 완료 매출 · ${logged.length}건</h3>${logged.map(([f, n]) => '<div class="row"><span>' + f + "</span>" + won(n) + "</div>").join("")}`;
       if (view === 3)
         content = `<div class="row">${avatar(i)}<span>${name}<small>${topic} · @${handle}</small></span></div><div class="stats">${btn("inboxFilter=0;switchView(1,-1,3)", "<small>답장 대기</small><strong>" + queue.length + "건</strong>")}${btn("switchView(2,-1,3)", "<small>예상 정산액 ›</small><strong>" + won(netPay) + "</strong>")}</div><form class="edit" onsubmit="settings(event)"><label>공개 소개글<textarea rows="3" name="about" maxlength="100">${esc(state.settings[i]?.bio || bio)}</textarea></label><label><input type="checkbox" name="sales" ${openSales(i) ? "checked" : ""}> 새 질문 접수</label><small>접수를 멈춰도 이미 받은 질문에는 답장할 수 있어요.</small><button class="cta">저장</button></form>`;
-      if (view === 1 || view === 2)
+      if ((view === 1 && listParent) || view === 2)
         content = `<div class="row">${btn("switchView(" + listParent + ")", icon(5) + (listParent ? "프로필" : "홈"), "return-link on")}<b>${view === 1 ? "질문함" : "정산"}</b></div>` + content;
-      app.innerHTML = `<header><select aria-label="체험 계정" onchange="enter(this.value)">${ids.map((j) => '<option value="' + j + '" ' + (i === j ? "selected" : "") + ">" + data[j][0] + " 스튜디오" + ((unread(rooms[j]?.at(-1), 0) || (j === 1 && state.examples.some(p => unread(p.msg.at(-1), 0)))) ? " •" : "") + "</option>").join("")}</select>${btn("go(4)", "이용자 모드", "pill")}</header><section>${content}</section><nav>${["홈", "질문함", "정산", "프로필"].map((n, k) => btn("inboxFilter=0;switchView(" + k + ")", icon([9, 1, 7, 4][k]) + n + (k === 1 ? badge(alerts) : ""), k === view ? "on" : "")).join("")}</nav>`;
+      app.innerHTML = `<header class="studio-bar"><select aria-label="체험 계정" onchange="enter(this.value)">${ids.map((j) => '<option value="' + j + '" ' + (i === j ? "selected" : "") + ">" + data[j][0] + " 스튜디오" + ((unread(rooms[j]?.at(-1), 0) || (j === 1 && state.examples.some(p => unread(p.msg.at(-1), 0)))) ? " •" : "") + "</option>").join("")}</select>${bell()}${btn("go(4)", "이용자 모드", "pill")}</header><section>${content}</section><nav>${["홈", "질문함", "정산", "프로필"].map((n, k) => btn("inboxFilter=0;switchView(" + k + ")", icon([9, 1, 7, 4][k]) + n + (k === 1 ? badge(alerts) : ""), k === view ? "on" : "")).join("")}</nav>`;
     }
     function render() {
       let [page, i] = stack.at(-1) || [],
@@ -1090,13 +1145,13 @@
       } else if (page === "room") {
         const last = rooms[i].at(-1);
         markRead(last, 1);
-        html = `<header>${back()}${btn("openPage('profile'," + i + ")", avatar(i) + name, "person")}<span></span></header>
+        html = `<header class="chat-title">${back()}${btn("openPage('profile'," + i + ")", avatar(i) + `<span>${name}<small>@${handle}</small></span>`, "person")}${bell()}</header>
           <section class="chat">${conversation(i, "", rooms[i])}</section>
           <footer class="center"><small>${statusText(last)}${pending(i) ? " · " + new Date(state.due[i]).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit"}) + "까지" : ""}</small>
           ${pending(i) ? "" : btn("ask(" + i + ")", left() ? "질문하기 · 1회" : "대화권 구매", "pill on")}</footer>`;
       } else if (tab === 0)
         html =
-          "<header><h1>크리에이터</h1><div>" +
+          "<header><h1>크리에이터</h1><div>" + bell() +
           btn("storePass()", "대화권 " + left() + "회 ＋", "pill on") +
           "　" +
           btn("search=!search;query='';render()", search ? "닫기" : icon(6)) +
@@ -1163,7 +1218,7 @@
       else
         html =
           "<header>" +
-          (tab === 1 ? "채팅" : "보관함") +
+          (tab === 1 ? "채팅" + bell() : "보관함") +
           "</header><section>" +
           (tab === 1
             ? members()
@@ -1204,10 +1259,13 @@
       state = JSON.parse(localStorage.closerBlue2);
       rooms = state.rooms;
       saved = state.saved;
+      const alertButton = app.querySelector(".bell");
+      if (alertButton) alertButton.outerHTML = bell();
+      if (app.querySelector("dialog[open] .notice-list")) showNotices();
       if (!app.querySelector("dialog[open], textarea:focus, input:focus") && !(studio && view === 3)) render();
     });
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && (studio ? thread >= 0 : stack.at(-1)?.[0] === "room"))
+      if (!document.hidden && !app.querySelector("dialog[open]") && (studio ? thread >= 0 : stack.at(-1)?.[0] === "room"))
         render();
     });
     setInterval(() => {
@@ -1220,7 +1278,7 @@
       )
         render();
     }, 30000);
-    if (location.hash === "#studio") enter();
+    if (location.hash === "#studio") enter(state.lastAsked ?? 1);
     else render();
   </script>
 </html>
