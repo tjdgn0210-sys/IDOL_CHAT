@@ -25,7 +25,7 @@ export default function Layout() {
           key={name}
           name={name}
           options={{
-            title: ["아티스트", "채팅", "발견", "보관함", "내 정보"][i],
+            title: ["아티스트", "채팅", "피드", "보관함", "내 정보"][i],
             tabBarIcon: ({ color, focused }) => (
               <Ionicons
                 size={24}

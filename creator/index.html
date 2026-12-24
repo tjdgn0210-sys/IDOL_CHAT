@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Closer · 크리에이터 채팅</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #edeef4;
+      color: #1c1b27;
+      font:
+        15px/1.5 Arial,
+        sans-serif;
+      letter-spacing: -0.4px;
+    }
+    main {
+      max-width: 430px;
+      margin: auto;
+      background: white;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 60px #19183919;
+    }
+    section {
+      flex: 1;
+      overflow: auto;
+      scrollbar-width: none;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+      padding: 0;
+    }
+    button {
+      cursor: pointer;
+      text-align: inherit;
+    }
+    header,
+    footer,
+    .row,
+    nav,
+    form,
+    .filters {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 19px;
+    }
+    header {
+      font-size: 21px;
+      font-weight: bold;
+      justify-content: space-between;
+    }
+    h1 {
+      margin: 0;
+      font-size: 25px;
+    }
+    h3 {
+      margin: 20px 19px 5px;
+    }
+    small {
+      display: block;
+      color: #787986;
+      font-size: 13px;
+      font-weight: 400;
+    }
+    nav,
+    form {
+      border-top: 1px solid #eee;
+      background: white;
+    }
+    nav {
+      padding: 10px 6px max(10px, env(safe-area-inset-bottom));
+      gap: 0;
+    }
+    nav button {
+      flex: 1;
+      text-align: center;
+      font-size: 11px;
+      color: #727383;
+    }
+    svg {
+      width: 23px;
+      height: 23px;
+      vertical-align: middle;
+    }
+    nav svg {
+      display: block;
+      margin: 0 auto 4px;
+    }
+    .on,
+    em {
+      color: #e02865;
+      font-style: normal;
+      font-weight: bold;
+    }
+    .row {
+      width: 100%;
+      text-align: left;
+      padding-block: 12px;
+    }
+    .row span,
+    input {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    img {
+      object-fit: cover;
+      object-position: center 24%;
+    }
+    .av {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+    }
+    .pill,
+    input,
+    .cta {
+      background: #f4f4f8;
+      border-radius: 25px;
+      padding: 10px 15px;
+    }
+    .pill {
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .active {
+      background: #22212c;
+      color: white;
+    }
+    .filters {
+      gap: 6px;
+      overflow: auto;
+      padding-block: 8px;
+    }
+    .hero,
+    article {
+      position: relative;
+      color: white;
+      overflow: hidden;
+      background: #222;
+    }
+    .hero {
+      margin: 9px 18px 23px;
+      border-radius: 21px;
+      width: calc(100% - 36px);
+      height: 235px;
+      display: block;
+    }
+    .cover,
+    .shade {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 29%;
+    }
+    .shade {
+      background: linear-gradient(#0003, transparent 33%, #090715d9);
+    }
+    .caption {
+      position: absolute;
+      bottom: 22px;
+      left: 20px;
+      right: 20px;
+    }
+    .tag {
+      position: absolute;
+      left: 18px;
+      top: 16px;
+      font: bold 12px Arial;
+      letter-spacing: 1px;
+    }
+    .caption strong {
+      display: block;
+      font-size: 24px;
+      margin-bottom: 5px;
+    }
+    .cta {
+      display: block;
+      text-align: center;
+      font-weight: bold;
+      background: #e92967;
+      color: white;
+      width: 100%;
+      padding: 15px;
+    }
+    .caption .cta {
+      margin-top: 18px;
+    }
+    .panel {
+      margin: 16px 18px;
+      background: #f6f5fa;
+      padding: 20px;
+      border-radius: 20px;
+    }
+    .panel strong {
+      font-size: 25px;
+    }
+    .top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 2;
+      color: white;
+      text-shadow: 0 1px 5px #111;
+    }
+    .feed {
+      scroll-snap-type: y mandatory;
+    }
+    article {
+      height: 100%;
+      scroll-snap-align: start;
+    }
+    .chat {
+      background: #f6f5fa;
+      padding: 15px;
+    }
+    .bubble {
+      max-width: 78%;
+      padding: 11px 14px;
+      background: white;
+      border-radius: 5px 18px 18px;
+      margin: 9px 0;
+      width: fit-content;
+      overflow-wrap: anywhere;
+    }
+    .mine {
+      margin-left: auto;
+      background: #ffe0ea;
+      border-radius: 18px 5px 18px 18px;
+    }
+    .center {
+      text-align: center;
+    }
+    .line {
+      border-bottom: 1px solid #eee;
+      margin: 10px 18px;
+    }
+    footer {
+      display: block;
+    }
+    p {
+      word-break: keep-all;
+    }
+    @media (min-width: 600px) {
+      main {
+        height: min(890px, 96dvh);
+        margin: 2dvh auto;
+        border-radius: 26px;
+      }
+    }
+
+    .on,
+    em {
+      color: #3262ca;
+    }
+    .cta,
+    .active {
+      background: #3262ca;
+    }
+    .chat {
+      background: white;
+    }
+    .bubble,
+    input,
+    .pill:not(.active),
+    .panel {
+      background: #f4f6fa;
+    }
+    .mine {
+      background: #e4f1ff;
+    }
+    .filters .pill {
+      background: white;
+      color: #6b7385;
+      padding: 9px 6px;
+    }
+    .filters .active {
+      color: #3262ca;
+      box-shadow: inset 0 -2px #3262ca;
+      border-radius: 0;
+      font-weight: bold;
+    }
+    .row {
+      gap: 16px;
+      padding-block: 15px;
+    }
+    .row small {
+      margin-top: 3px;
+      color: #666f80;
+    }
+    .portrait {
+      width: 100%;
+      height: clamp(205px, 42dvh, 390px);
+      object-position: 50% 29%;
+    }
+    .bio {
+      padding: 0 22px;
+    }
+    .bio h1 {
+      margin: 12px 0 3px;
+    }
+    .bio p {
+      line-height: 1.75;
+    }
+    .terms {
+      margin-bottom: 14px;
+      color: #525e75;
+    }
+    dialog {
+      border: 0;
+      margin: auto auto 0;
+      width: min(430px, 100%);
+      max-width: 100%;
+      border-radius: 26px 26px 0 0;
+      padding: 22px;
+      color: inherit;
+    }
+    dialog::backdrop {
+      background: #10203966;
+    }
+    textarea {
+      background: #f4f6fa;
+      padding: 16px;
+      border: none;
+      border-radius: 16px;
+      width: 100%;
+      font: inherit;
+      resize: none;
+    }
+    dialog p {
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    dialog h2 {
+      margin: 0 0 12px;
+    }
+    dialog .cta {
+      margin-top: 12px;
+    }
+    .cancel {
+      display: block;
+      margin: 14px auto 0;
+      color: #536078;
+    }
+    .row span {
+      line-height: 1.65;
+    }
+    small {
+      color: #666e81;
+    }
+    @media (min-width: 600px) {
+      dialog {
+        margin-bottom: max(2dvh, calc(50dvh - 445px));
+        border-radius: 24px;
+      }
+    }
+    .plan {
+      background: #f8faff;
+      color: #202536;
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 15px;
+      border: 1px solid #e6ebf3;
+      border-radius: 16px;
+      margin: 9px 0;
+    }
+    .plan[aria-pressed="true"] {
+      background: #eff6ff;
+      border-color: #3262ca;
+      color: #244ea9;
+    }
+    .plan small {
+      margin-top: 2px;
+    }
+    .plan b:last-child {
+      text-align: right;
+    }
+    .plan em {
+      font-size: 12px;
+      margin-left: 6px;
+    }
+    dialog {
+      max-height: 96dvh;
+      overflow: auto;
+    }
+    .terms {
+      line-height: 1.65;
+    }
+    dialog {
+      color-scheme: only light;
+      background: #fff;
+      color: #202536;
+    }
+    dialog small,
+    dialog textarea::placeholder {
+      color: #536078;
+    }
+    dialog textarea {
+      color: #202536;
+    }
+    .stats {
+      display: flex;
+      margin: 6px 18px 20px;
+      padding: 22px 0;
+      background: #eef5ff;
+      border-radius: 22px;
+    }
+    .stats button {
+      flex: 1;
+      text-align: center;
+    }
+    .stats button + button {
+      border-left: 1px solid #d6e2f6;
+    }
+    .stats strong {
+      display: block;
+      font-size: 23px;
+      color: #234f9d;
+    }
+    .initial {
+      border-radius: 50%;
+      background: #edf2fb;
+      color: #446597;
+      width: 42px;
+      line-height: 42px;
+      text-align: center;
+    }
+    .excerpt {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .soon {
+      color: #bc421d;
+    }
+    select {
+      font: inherit;
+      background: white;
+      color: inherit;
+      border: 0;
+      max-width: 65%;
+    }
+    .edit {
+      display: grid;
+      gap: 16px;
+    }
+    .edit textarea {
+      margin-top: 10px;
+      color: #202536;
+    }
+    .edit input {
+      accent-color: #3262ca;
+    }
+    .bio p {
+      overflow-wrap: anywhere;
+    }
+    form textarea {
+      color: #202536;
+    }
+  </style>
+  <main id="app"></main>
+  <script>
+    const data = [
+      [
+        "유나",
+        "Instagram",
+        "뷰티",
+        "퇴근 후 5분 메이크업",
+        "요즘 쓰는 립 조합, 같이 골라요 💄",
+        5900,
+        "yuna.glow",
+        "12.8만",
+      ],
+      [
+        "시우",
+        "YouTube",
+        "운동",
+        "오운완, 오늘은 등 운동",
+        "헬스장 루틴 같이 짜볼까요?",
+        9900,
+        "siu.fit",
+        "8.3만",
+      ],
+      [
+        "나리",
+        "TikTok",
+        "패션",
+        "하나의 셔츠로 세 가지 룩",
+        "옷장 속 아이템으로 코디해요",
+        4900,
+        "nari.wears",
+        "21만",
+      ],
+      [
+        "재민",
+        "TikTok",
+        "댄스",
+        "오늘의 8카운트",
+        "어려운 동작은 천천히 다시 알려줄게요",
+        7900,
+        "step.jam",
+        "9.6만",
+      ],
+      [
+        "리아",
+        "Instagram",
+        "여행",
+        "노을이 예쁜 서울 산책길",
+        "주말에 떠날 곳을 같이 찾아요",
+        5900,
+        "ria.trip",
+        "5.2만",
+      ],
+      [
+        "현",
+        "YouTube",
+        "댄스",
+        "무대에 오르기 5분 전",
+        "첫 공연 준비 이야기 나눠요",
+        8900,
+        "hyun.moves",
+        "17만",
+      ],
+    ];
+    const paths = [
+      "M16 21v-2a7 6 0 0 0-14 0v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M17 4q6 4 0 8 M18 15q5 1 4 6",
+      "M3 20l1-5a9 8 0 1 1 4 4z",
+      "M3 6q0-3 3-3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3z M10 8l6 4-6 4z",
+      "M12 21L3 12C-2 4 8 0 12 7C16 0 26 4 21 12Z",
+      "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21a9 7 0 0 1 18 0z",
+      "M15 4l-8 8 8 8",
+      "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
+      "M5 21V3h14v18l-7-5z",
+      "M12 20V4M5 11l7-7 7 7",
+    ];
+    const icon = (i) =>
+      '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+      paths[i] +
+      '"/></svg>';
+    const pics = [
+      "assets/frames/1.jpg",
+      "assets/frames/2.jpg",
+      "assets/frames/3.jpg",
+      "assets/frames/4.jpg",
+      "assets/frames/5.jpg",
+      "assets/frames/6.jpg",
+    ];
+    const videos = ["assets/teasers/yuna.mp4", "assets/teasers/siu.mp4"];
+    const app = document.querySelector("main"),
+      won = (n) => n.toLocaleString("ko") + "원",
+      esc = (t) => t.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+    let state = {
+      rooms: {
+        1: [
+          [0, "운동 처음인데 주 3회도 괜찮아요?", 1900],
+          [1, "그럼요! 처음엔 하루씩 쉬면서 해봐요 😊", 1900],
+          [0, "등 운동은 뭐부터 할까요?", 1900],
+        ],
+      },
+      saved: [],
+      passes: { 1: { paid: 3800, balance: [], n: 1 } },
+      due: { 1: Date.now() + 48 * 3600000 },
+    };
+    try {
+      state = JSON.parse(localStorage.closerBlue2) || state;
+    } catch {}
+    function save() {
+      try {
+        localStorage.closerBlue2 = JSON.stringify(state);
+      } catch {}
+    }
+    const rooms = state.rooms,
+      saved = state.saved,
+      ids = data.map((_, i) => i),
+      members = () => ids.filter((i) => rooms[i]),
+      pending = (i) => rooms[i]?.at(-1)?.[0] === 0;
+    let tab = 0,
+      filter = 0,
+      search = false,
+      query = "",
+      stack = [],
+      studio = false,
+      pos = 0;
+    const btn = (action, label, cls = "") =>
+        '<button class="' +
+        cls +
+        '" onclick="' +
+        action +
+        '">' +
+        label +
+        "</button>",
+      avatar = (i) => '<img class="av" src="' + pics[i] + '">',
+      back = () =>
+        btn("pop()", icon(5) + '<small style="display:none">뒤로</small>'),
+      head = (t) => "<header>" + back() + t + "<span></span></header>",
+      nav = () =>
+        "<nav>" +
+        ["크리에이터", "채팅", "피드", "보관함", "내 정보"]
+          .map((n, i) =>
+            btn("go(" + i + ")", icon(i) + n, i === tab ? "on" : ""),
+          )
+          .join("") +
+        "</nav>";
+    function go(i) {
+      tab = i;
+      stack = [];
+      pos = 0;
+      studio = false;
+      search = false;
+      query = "";
+      filter = 0;
+      render();
+    }
+    function openPage(page, i) {
+      if (!stack.length) pos = app.querySelector("section").scrollTop;
+      if (stack.at(-2)?.[0] === page && stack.at(-2)[1] === i) stack.pop();
+      else stack.push([page, i]);
+      render();
+    }
+    function pop() {
+      stack.pop();
+      if (!stack.length) studio = false;
+      render();
+    }
+    function row(i, mode = "profile") {
+      let [name, net, topic, , , price] = data[i],
+        chat = mode === "room";
+      return btn(
+        "openPage('" + mode + "'," + i + ")",
+        avatar(i) +
+          "<span><b>" +
+          (studio ? "다온 → " : "") +
+          name +
+          "</b><small>" +
+          (chat
+            ? esc(rooms[i].at(-1)?.[1] || "첫 메시지를 보내보세요").slice(0, 36)
+            : topic + " · " + net) +
+          "</small></span>" +
+          (chat
+            ? pending(i)
+              ? "<em>" + (studio ? "답장하기" : "답장 대기") + "</em>"
+              : ""
+            : rooms[i]
+              ? "<em>대화 보기</em>"
+              : "<small>›</small>"),
+        "row",
+      );
+    }
+    function directory() {
+      let list = ids.filter(
+        (i) =>
+          (!filter ||
+            data[i][1] ===
+              ["전체", "Instagram", "YouTube", "TikTok"][filter]) &&
+          data[i].join(" ").toLowerCase().includes(query.toLowerCase()),
+      );
+      return (
+        list.map((i) => row(i)).join("") +
+        (list.length ? "" : '<p class="center">검색 결과가 없어요</p>')
+      );
+    }
+    function toggle(i, b) {
+      saved.includes(i) ? saved.splice(saved.indexOf(i), 1) : saved.push(i);
+      save();
+      b.textContent = saved.includes(i) ? "저장됨 ✓" : "저장";
+    }
+    const plans = [
+      { n: 1, cost: 1900, label: "가벼운 톡" },
+      { n: 3, cost: 4900, label: "프라이빗 톡" },
+      { n: 10, cost: 12900, label: "스페셜 톡" },
+    ];
+    let selected = 1,
+      draft = "";
+    const left = () => state.wallet.length;
+    // Keep historical single-question payments at their original prices.
+    if (!state.passes) {
+      state.passes = {};
+      for (const i of members()) {
+        let paid = 0;
+        for (const entry of rooms[i]) {
+          if (entry[0] === 0) {
+            entry[2] = data[i][5];
+            paid += entry[2];
+          }
+          if (entry[0] === 1) entry[2] = data[i][5];
+          if (entry[0] === 2) paid -= data[i][5];
+        }
+        state.passes[i] = { paid, balance: [] };
+      }
+      save();
+    }
+
+    state.wallet ??= Object.values(state.passes).flatMap((p) => p.balance);
+    state.orders ??= [];
+    save();
+    function modal(body) {
+      const box =
+        document.querySelector("dialog") || document.createElement("dialog");
+      if (!box.isConnected) app.append(box);
+      box.innerHTML = body;
+      if (!box.open) box.showModal();
+    }
+    function storePass(k = 1) {
+      selected = k;
+      modal(
+        "<h2>공통 대화권</h2><small>현재 " +
+          left() +
+          "회 · 원하는 크리에이터에게 나눠 쓰세요.</small>" +
+          plans
+            .map(
+              ({ label, n, cost }, j) =>
+                `<button class="plan" aria-pressed="${j === k}" onclick="storePass(${j})"><b>${label} ${n}회${j === 1 ? "<em>추천</em>" : ""}</b><b>${won(cost)}<small>회당 ${cost % n ? "약 " : ""}${won(Math.round(cost / n))}</small></b></button>`,
+            )
+            .join("") +
+          "<small>질문 하나와 직접 답장 하나가 1회예요. 48시간 내 답장이 없으면 해당 회차 금액을 환불해요. 자동 결제와 사용 기한은 없어요.</small>" +
+          btn(
+            "purchase()",
+            won(plans[k].cost) + " 모의 결제 · " + plans[k].n + "회 충전",
+            "cta",
+          ) +
+          btn(
+            "app.querySelector(&quot;dialog&quot;).close()",
+            "취소",
+            "cancel",
+          ),
+      );
+    }
+    function purchase() {
+      const { cost, n } = plans[selected];
+      state.wallet.push(
+        ...Array.from(
+          { length: n },
+          (_, k) => Math.floor(cost / n) + Number(k < cost % n),
+        ),
+      );
+      state.orders.unshift(n + "회 충전 · " + won(cost));
+      save();
+      render();
+      modal(
+        "<h2>충전 완료 · 총 " +
+          left() +
+          "회</h2><small>아직 질문은 전송되지 않았어요.</small>" +
+          btn("go(0)", "크리에이터 선택하기", "cta") +
+          btn("render()", "닫기", "cancel"),
+      );
+    }
+    function ask(i) {
+      if (!openSales(i)) return alert("지금은 새 질문을 받지 않아요.");
+      if (!left()) return storePass();
+      draft = "";
+      checkout(i, false);
+    }
+    function checkout(i, confirming) {
+      modal(
+        "<h2>" +
+          data[i][0] +
+          "님에게 질문하기</h2>" +
+          (confirming
+            ? '<p class="panel">' + esc(draft) + "</p>"
+            : '<textarea rows="4" maxlength="500" placeholder="질문을 적어 주세요">' +
+              esc(draft) +
+              "</textarea>") +
+          "<small>공통 대화권 " +
+          left() +
+          "회 중 1회 사용 · 추가 결제 없음<br>48시간 내 미답장 시 " +
+          won(state.wallet[0]) +
+          " 환불</small>" +
+          btn(
+            confirming ? "submitQuestion(" + i + ")" : "review(" + i + ")",
+            confirming ? "1회 사용해 보내기" : "질문 검토하기",
+            "cta",
+          ) +
+          btn(
+            confirming ? "checkout(" + i + ",false)" : "render()",
+            confirming ? "수정하기" : "취소",
+            "cancel",
+          ),
+      );
+    }
+    function review(i) {
+      const t = document.querySelector("textarea");
+      draft = t.value.trim();
+      if (draft) checkout(i, true);
+      else t.focus();
+    }
+    function submitQuestion(i) {
+      if (!draft || pending(i)) return;
+      rooms[i] ??= [];
+      if (!left() || !openSales(i)) return render();
+      rooms[i].push([0, draft, state.wallet.shift()]);
+      draft = "";
+      state.lastAsked = i;
+      state.due[i] = Date.now() + 48 * 3600000;
+      save();
+      stack = [["room", i]];
+      render();
+    }
+    function expire() {
+      for (const p of state.examples)
+        if (p.due <= Date.now() && p.msg.at(-1)[0] === 0) {
+          p.msg.push([2, "기한 만료 · 환불"]);
+          save();
+        }
+      for (const j of members())
+        if (pending(j) && state.due[j] <= Date.now()) {
+          const refund = rooms[j].at(-1)[2];
+          state.orders.unshift(data[j][0] + " 미답장 환불 · " + won(refund));
+          rooms[j].push([
+            2,
+            "48시간 미답장 · " + won(refund) + " 모의 환불 완료",
+          ]);
+          save();
+        }
+    }
+    state.settings ??= {};
+    state.examples ??= [
+      ["하린", "첫 운동은 몇 분 정도가 적당할까요?", 2, 1900],
+      ["지호", "주 3회 운동 루틴이 궁금해요!", 12, 1634],
+      ["소윤", "운동 전 스트레칭 추천해 주세요", 28, 1290],
+      [
+        "민준",
+        "아침과 저녁 중 언제 운동하세요?",
+        34,
+        1900,
+        "저는 퇴근하고 저녁에 해요!",
+      ],
+    ].map(([fan, q, hours, amount, reply]) => ({
+      fan,
+      due: Date.now() + hours * 3600000,
+      msg: [[0, q, amount], ...(reply ? [[1, reply, amount]] : [])],
+    }));
+    save();
+    let account = 1,
+      view = 0,
+      thread = -1,
+      historyOnly = false;
+    const notes = {};
+    function enter(i = 1) {
+      account = Number(i);
+      studio = true;
+      stack = [];
+      switchView(0);
+    }
+    function switchView(v, t = -1) {
+      view = v;
+      thread = t;
+      render();
+    }
+    function openSales(i) {
+      return !state.settings[i]?.paused;
+    }
+    function people() {
+      const list = [
+        { fan: "다온", msg: rooms[account] || [], due: state.due[account] },
+      ];
+      if (account === 1) list.push(...state.examples);
+      return list
+        .map((p, id) => ({ ...p, id, last: p.msg.at(-1) }))
+        .filter((p) => p.last);
+    }
+    function reply(e) {
+      e.preventDefault();
+      expire();
+      const p = people().find((x) => x.id === thread);
+      const t = e.target.elements.answer.value.trim();
+      if (!t) return;
+      if (p.last[0] !== 0) return render();
+      p.msg.push([1, t, p.last[2]]);
+      delete notes[account + "-" + thread];
+      save();
+      render();
+    }
+    function settings(e) {
+      e.preventDefault();
+      const f = e.target.elements;
+      state.settings[account] = {
+        bio: f.about.value.trim() || data[account][4],
+        paused: !f.sales.checked,
+      };
+      save();
+      switchView(0);
+    }
+    function desk() {
+      const i = account,
+        [name, net, topic, , bio, , handle] = data[i],
+        list = people();
+      const queue = list
+        .filter((p) => p.last[0] === 0)
+        .sort((a, b) => a.due - b.due);
+      const logged = list.flatMap((p) =>
+        p.msg.filter((m) => m[0] === 1).map((m) => [p.fan, m[2]]),
+      );
+      const gross = logged.reduce((n, m) => n + m[1], 0),
+        netPay = Math.round(gross * 0.8);
+      const time = (p) => {
+        const m = Math.max(1, Math.ceil((p.due - Date.now()) / 60000));
+        return (
+          (m >= 60 ? Math.floor(m / 60) + "시간 " : "") + (m % 60) + "분 남음"
+        );
+      };
+      const item = (p) =>
+        btn(
+          "switchView(" + view + "," + p.id + ")",
+          `<b class="initial">${p.fan[0]}</b><span><b>${p.fan}</b><small class="excerpt">${esc(p.last[1])}</small></span><small class="${p.last[0] === 0 ? (p.due - Date.now() < 10800000 ? "soon" : "on") : ""}">${p.last[0] === 0 ? time(p) : p.last[0] === 1 ? "답장 완료" : "환불"}</small>`,
+          "row",
+        );
+      const inbox = (arr) =>
+        arr.map(item).join("") || '<p class="center">표시할 대화가 없어요.</p>';
+      if (thread >= 0) {
+        const p = list.find((x) => x.id === thread);
+        app.innerHTML =
+          `<header>${btn("switchView(" + view + ")", icon(5))}${p.fan}<small>${name} 계정</small></header><section class="chat"><small class="center">${p.last[0] === 0 ? "답장 기한 · " + new Date(p.due).toLocaleString("ko-KR") : "지난 대화"}</small>${p.msg.map(([s, t]) => '<div class="bubble ' + (s === 1 ? "mine" : "") + '">' + esc(t) + "</div>").join("")}</section>` +
+          (p.last[0] === 0
+            ? `<form onsubmit="reply(event)"><textarea name="answer" required maxlength="500" rows="3" placeholder="직접 답장하기" oninput="notes[account+'-'+thread]=this.value">${esc(notes[i + "-" + thread] || "")}</textarea><button class="pill active">전송</button></form>`
+            : btn(
+                "switchView(" + view + ")",
+                p.last[0] === 1
+                  ? "답장 완료 · 목록으로"
+                  : "기한 만료 · 목록으로",
+                "row on",
+              ));
+        const box = app.querySelector("section");
+        box.scrollTop = box.scrollHeight;
+        return;
+      }
+      let content = "";
+      if (view === 0)
+        content = `<div class="row">${avatar(i)}<span><b>${name}</b><small>${net} · @${handle}</small></span>${btn("switchView(3)", openSales(i) ? "접수 중" : "접수 중지", "pill on")}</div>
+    <div class="stats">${btn("historyOnly=false;switchView(1)", "<small>답장 대기</small><strong>" + queue.length + "건</strong>")}${btn("switchView(2)", "<small>예상 정산액 ›</small><strong>" + won(netPay) + "</strong>")}</div>
+    <div class="row"><span><b>마감이 가까운 질문</b></span>${btn("historyOnly=false;switchView(1)", "전체 보기 ›", "on")}</div>${inbox(queue.slice(0, 4))}`;
+      if (view === 1)
+        content = `<div class="filters">${["답장 대기 " + queue.length, "지난 대화"].map((t, k) => btn("historyOnly=" + !!k + ";render()", t, "pill " + (!!k === historyOnly ? "active" : ""))).join("")}</div>${inbox(historyOnly ? list.filter((p) => p.last[0] !== 0) : queue)}`;
+      if (view === 2)
+        content = `<div class="panel"><small>누적 예상 정산액</small><strong>${won(netPay)}</strong><p>답장 완료 매출　${won(gross)}<br>수수료 20%　−${won(gross - netPay)}</p><small>체험용 금액 · 세금 및 결제 비용 제외</small></div><h3>답장 완료 매출 · ${logged.length}건</h3>${logged.map(([f, n]) => '<div class="row"><span>' + f + "</span>" + won(n) + "</div>").join("")}`;
+      if (view === 3)
+        content = `<div class="row">${avatar(i)}<span>${name}<small>${topic} · @${handle}</small></span></div><form class="edit" onsubmit="settings(event)"><label>공개 소개글<textarea rows="3" name="about" maxlength="100">${esc(state.settings[i]?.bio || bio)}</textarea></label><label><input type="checkbox" name="sales" ${openSales(i) ? "checked" : ""}> 새 질문 접수</label><small>접수를 멈춰도 이미 받은 질문에는 답장할 수 있어요.</small><button class="cta">저장</button></form>`;
+      app.innerHTML = `<header><select aria-label="체험 계정" onchange="enter(this.value)">${ids.map((j) => '<option value="' + j + '" ' + (i === j ? "selected" : "") + ">" + data[j][0] + " 스튜디오" + (pending(j) ? " •" : "") + "</option>").join("")}</select>${btn("go(4)", "이용자 모드", "pill")}</header><section>${content}</section><nav>${["홈", "질문함", "정산", "프로필"].map((n, k) => btn("historyOnly=false;switchView(" + k + ")", icon([0, 1, 7, 4][k]) + n, k === view ? "on" : "")).join("")}</nav>`;
+    }
+    function render() {
+      let [page, i] = stack.at(-1) || [],
+        [name, net, topic, title, bio, price, handle, count] = data[i] || [],
+        html = "";
+      expire();
+      if (studio) return desk();
+      if (page === "profile") {
+        html =
+          "<header>" +
+          back() +
+          "프로필" +
+          btn(
+            "toggle(" + i + ",this)",
+            saved.includes(i) ? "저장됨 ✓" : "저장",
+            "pill on",
+          ) +
+          '</header><section><img class="portrait" src="' +
+          pics[i] +
+          '"><div class="bio"><h1>' +
+          name +
+          "</h1><small>" +
+          net +
+          "　@" +
+          handle +
+          " · " +
+          count +
+          "명</small><p>" +
+          esc(state.settings[i]?.bio || bio) +
+          '</p></div></section><footer><small class="terms center">공통 대화권 ' +
+          left() +
+          "회 남음<br>질문 하나에 직접 답장 한 번 · 48시간 내 미답장 시 회차 환불</small>" +
+          btn(
+            rooms[i] ? "openPage('room'," + i + ")" : "ask(" + i + ")",
+            rooms[i]
+              ? "대화 이어가기"
+              : openSales(i)
+                ? left()
+                  ? "질문 작성하기"
+                  : "공통 대화권 구매"
+                : "접수 일시 중지",
+            "cta",
+          ) +
+          "</footer>";
+      } else if (page === "room") {
+        html =
+          "<header>" +
+          back() +
+          btn(
+            studio ? "pop()" : "openPage('profile'," + i + ")",
+            (studio ? "다온" : name) +
+              '<small class="center">1:1 채팅 · ' +
+              (studio ? name + " 계정" : net) +
+              "</small>",
+          ) +
+          '<span></span></header><section class="chat"><small class="center">🔒  대화권 ' +
+          left(i) +
+          "회 남음 · 체험 모드</small>" +
+          rooms[i]
+            .map(
+              ([sender, t]) =>
+                '<div class="bubble ' +
+                (sender === Number(studio) ? "mine" : "") +
+                '">' +
+                esc(t) +
+                "</div>",
+            )
+            .join("") +
+          "</section>" +
+          ('<footer class="center">' +
+            (pending(i)
+              ? "답장 대기 · " +
+                new Date(state.due[i]).toLocaleString("ko-KR") +
+                "까지"
+              : studio
+                ? "대화 종료"
+                : btn(
+                    "ask(" + i + ")",
+                    left(i) ? "새 질문 작성하기 · 1회 사용" : "대화권 선택하기",
+                    "pill on",
+                  )) +
+            "</footer>");
+      } else if (tab === 0)
+        html =
+          "<header><h1>크리에이터</h1><div>" +
+          btn("storePass()", "대화권 " + left() + "회 ＋", "pill on") +
+          "　" +
+          btn("search=!search;query='';render()", search ? "닫기" : icon(6)) +
+          "</div></header>" +
+          (search
+            ? '<form onsubmit="event.preventDefault()"><input placeholder="이름, 분야, 계정 검색" oninput="query=this.value;app.querySelector(\'section\').innerHTML=directory()"></form>'
+            : "") +
+          '<div class="filters">' +
+          ["전체", "Instagram", "YouTube", "TikTok"]
+            .map((x, j) =>
+              btn(
+                "filter=" + j + ";pos=0;render()",
+                x,
+                "pill " + (filter === j ? "active" : ""),
+              ),
+            )
+            .join("") +
+          "</div><section>" +
+          directory() +
+          "</section>";
+      else if (tab === 2)
+        html =
+          '<header class="top">피드</header><section class="feed">' +
+          ids
+            .map(
+              (j) =>
+                "<article>" +
+                (videos[j]
+                  ? '<video muted loop playsinline class="cover" onclick="this.paused?this.play():this.pause()" poster="' +
+                    pics[j] +
+                    '" src="' +
+                    videos[j] +
+                    '"></video>'
+                  : '<img class="cover" src="' + pics[j] + '">') +
+                '<div class="shade" style="pointer-events:none"></div><div class="caption"><strong>' +
+                data[j][0] +
+                " · " +
+                data[j][1] +
+                "</strong>" +
+                esc(state.settings[j]?.bio || data[j][4]) +
+                btn("openPage(\'profile\'," + j + ")", "프로필 보기", "cta") +
+                "</div></article>",
+            )
+            .join("") +
+          "</section>";
+      else if (tab === 4)
+        html =
+          '<header>내 정보</header><section><div class="row"><b class="pill">다온</b>팔로워 계정</div><div class="line"></div>' +
+          btn(
+            "enter(state.lastAsked??1)",
+            "인플루언서 모드 <em>답장 · 정산 ›</em>",
+            "row",
+          ) +
+          btn(
+            "storePass()",
+            "공통 대화권 " + left() + "회 <em>충전하기 ›</em>",
+            "row",
+          ) +
+          "<h3>충전 · 환불 내역</h3>" +
+          (state.orders
+            .map((t) => '<div class="row">' + t + "</div>")
+            .join("") || '<p class="center">아직 내역이 없어요.</p>') +
+          "</section>";
+      else
+        html =
+          "<header>" +
+          (tab === 1 ? "채팅" : "보관함") +
+          "</header><section>" +
+          (tab === 1
+            ? members()
+                .map((j) => row(j, "room"))
+                .join("")
+            : "<h3>저장한 크리에이터</h3>" +
+              (saved.map((j) => row(j)).join("") ||
+                '<p class="center">프로필에서 저장한 사람이 여기에 보여요.</p>')) +
+          "</section>";
+      app.innerHTML = html + (page ? "" : nav());
+      let section = app.querySelector("section");
+      if (page === "room") section.scrollTop = section.scrollHeight;
+      if (!page) {
+        section.scrollTop = pos;
+        if (search) {
+          let input = app.querySelector("input");
+          input.value = query;
+          input.focus();
+        }
+      }
+      if (!page && tab === 2) {
+        let watcher = new IntersectionObserver(
+          (entries) =>
+            entries.forEach((e) =>
+              e.isIntersecting
+                ? e.target.play().catch(() => {})
+                : e.target.pause(),
+            ),
+          { threshold: 0.6 },
+        );
+        app.querySelectorAll("video").forEach((v) => watcher.observe(v));
+      }
+    }
+    setInterval(() => {
+      if (
+        ((studio && view !== 3) ||
+          members().some((j) => pending(j) && state.due[j] <= Date.now())) &&
+        !(studio && view === 3) &&
+        !document.activeElement.matches("textarea,input,select") &&
+        !document.querySelector("dialog[open]")
+      )
+        render();
+    }, 30000);
+    if (location.hash === "#studio") enter();
+    else render();
+  </script>
+</html>
