@@ -226,7 +226,7 @@
       scroll-snap-align: start;
     }
     .chat {
-      background: #fff;
+      background: #f1f2f5;
       padding: 16px 13px;
       font-size: 15px;
     }
@@ -483,7 +483,7 @@
     .incoming b { display:block; color:#293d50; font-size:13px; margin-bottom:5px }
     .outgoing { justify-content:flex-end }
     .chat .bubble {
-      background:#f3f4f6;
+      background:#fff;
       max-width:100%;
       margin:0;
       width:fit-content;
@@ -508,18 +508,42 @@
     .notice-list { max-height:55vh; overflow:auto }
     .notice-list .row { padding-inline:0 }
     .notice-list .av { width:42px; height:42px }
-    .chat-title { display:grid; grid-template-columns:40px 40px 1fr; gap:4px; padding-inline:10px }
-    .chat-title .bell { grid-column:2; grid-row:1 }
-    .chat-title .person { grid-column:3; grid-row:1 }
+    .chat-title {
+      display:grid;
+      grid-template-columns:44px minmax(0,1fr) 44px;
+      gap:0;
+      padding:10px;
+      border-bottom:1px solid #e8eaf0;
+    }
+    .chat-title > button:first-child { height:44px }
+    .chat-title .person { justify-self:center; text-align:center; display:block }
+    .chat-title small { margin-top:3px; font-size:12px }
+    .chat + footer { padding:14px; border-top:1px solid #e8eaf0 }
+    .chat + footer .pill { margin-top:8px }
+    .chat .center { margin:0 auto 18px; color:#626b7c }
+    .row-face { display:inline-flex; position:relative; flex:none }
+    .row-face .badge { position:absolute; left:-5px; top:-4px; box-shadow:0 0 0 2px white }
+    .row-face .av { width:46px; height:46px }
+    .row-face .initial { width:46px; line-height:46px }
+    .row .status { flex:none; font-size:12px; font-variant-numeric:tabular-nums }
+    .row .status.soon { color:#c03b48; background:#fff1f2; padding:5px 8px; border-radius:10px }
+    .row .excerpt { margin-top:2px; font-size:14px }
+    .page-heading { font-size:22px; letter-spacing:-.6px; margin:14px 19px 18px }
+    .studio-bar { border-bottom:1px solid #edf0f5 }
+    .summary { margin:0 18px 24px; padding:20px; background:#f2f5fb; border-radius:18px }
+    .summary strong { display:block; font-size:28px; letter-spacing:-1px; margin-top:5px }
+    .summary dl { display:grid; grid-template-columns:1fr auto; gap:10px; font-size:14px; margin:16px 0; border-top:1px solid #dce3ef; padding-top:16px }
+    .summary dd { margin:0; text-align:right; font-variant-numeric:tabular-nums }
+    .summary small { font-size:12px; color:#536079 }
+    .payout { display:flex; justify-content:space-between; margin:0 19px; padding:15px 0; border-bottom:1px solid #eff1f5; font-size:15px }
+    .payout b { font-weight:600; font-variant-numeric:tabular-nums }
+    .payout-title { display:flex; justify-content:space-between; align-items:center; font-size:16px }
     .directory-bar { padding-inline:12px; gap:4px }
     .directory-bar h1 { flex:1; font-size:clamp(18px,5.6vw,23px) }
     .directory-bar div { display:flex; align-items:center; gap:8px }
     .directory-bar .pill { padding-inline:8px }
-    .chat-title .person { justify-self:start; text-align:left; margin-left:8px }
-    .chat-title .av { width:40px; height:40px }
     .incoming button { align-self:start }
     .incoming button .av { display:block }
-    .chat-title small { margin-top:2px }
     .chat { word-break:keep-all }
   </style>
   <main id="app"></main>
@@ -597,6 +621,7 @@
       "M5 21V3h14v18l-7-5z",
       "M12 20V4M5 11l7-7 7 7",
       "M3 10L12 2l9 8v11h-6v-7H9v7H3z",
+      "M4 3h16v18l-4-2-4 2-4-2-4 2V3z M8 8h8M8 12h6",
     ];
     const icon = (i) =>
       '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="' +
@@ -708,14 +733,16 @@
       if (!stack.length) studio = false;
       render();
     }
+    function rowFace(face, isNew) {
+      return `<b class="row-face">${face}${isNew ? badge(1) : ""}</b>`;
+    }
     function row(i, mode = "profile") {
       let [name, net, topic, , , price] = data[i],
         chat = mode === "room";
       return btn(
         "openPage('" + mode + "'," + i + ")",
-        avatar(i) +
+        rowFace(avatar(i), unread(rooms[i]?.at(-1), 1)) +
           "<span><b>" +
-          (unread(rooms[i]?.at(-1), 1) ? badge(1) + " " : "") +
           name +
           '</b><small class="excerpt">' +
           (chat
@@ -1048,14 +1075,15 @@
         netPay = Math.round(gross * 0.8);
       const time = (p) => {
         const m = Math.max(1, Math.ceil((p.due - Date.now()) / 60000));
-        return (
-          (m >= 60 ? Math.floor(m / 60) + "시간 " : "") + (m % 60) + "분 남음"
-        );
+        const hours = Math.floor(m / 60);
+        return [hours && hours + "시간", m % 60 && (m % 60) + "분", "남음"].filter(Boolean).join(" ");
       };
       const item = (p) =>
         btn(
           "switchView(" + view + "," + p.id + ")",
-          `<b class="initial">${p.fan[0]}</b><span><b>${badge(unread(p.last, 0) ? 1 : 0)} ${p.fan}</b><small class="excerpt">${esc(p.last[1])}</small></span><small class="${p.last[0] === 0 ? (urgent.includes(p) ? "soon" : "on") : ""}">${p.last[0] === 0 ? time(p) : p.last[0] === 1 ? "답장 완료" : "환불"}</small>`,
+          `${rowFace(`<b class="initial">${p.fan[0]}</b>`, unread(p.last, 0))}
+           <span><b>${p.fan}</b><small class="excerpt">${esc(p.last[1])}</small></span>
+           <small class="status ${urgent.includes(p) ? "soon" : ""}">${p.last[0] === 0 ? time(p) : statusText(p.last)}</small>`,
           "row",
         );
       const inbox = (arr) =>
@@ -1067,7 +1095,6 @@
           `<header class="chat-title">
             <button aria-label="뒤로" onclick="switchView(${view})">${icon(5)}</button>
             <span class="person"><span>${p.fan}<small>${name} 스튜디오</small></span></span>
-            ${bell()}
           </header>
           <section class="chat"><small class="center">${p.last[0] === 0 ? time(p) : statusText(p.last)}</small>${conversation(i, p.fan, p.msg)}</section>` +
           (p.last[0] === 0
@@ -1086,7 +1113,7 @@
       const alerts = queue.filter(p => unread(p.last, 0)).length;
       let content = "";
       if (view === 0)
-        content = `<div class="row"><span><b>답장 마감 임박</b><small>3시간 이내에 마감되는 질문</small></span>${btn("inboxFilter=0;switchView(1)", "전체 보기 ›", "on")}</div>
+        content = `<div class="row"><span><b>마감 임박</b><small>3시간 이내</small></span>${btn("inboxFilter=0;switchView(1)", "전체 보기 ›", "on")}</div>
           ${urgent.length ? inbox(urgent) : '<p class="center">마감 임박 질문이 없어요.</p>'}`;
       if (view === 1) {
         const labels = ["답장 대기 " + queue.length, "답장 완료"];
@@ -1098,12 +1125,20 @@
         content = `<div class="filters">${tabs}</div>${inbox(shown)}`;
       }
       if (view === 2)
-        content = `<div class="panel"><small>누적 예상 정산액</small><strong>${won(netPay)}</strong><p>답장 완료 매출　${won(gross)}<br>수수료 20%　−${won(gross - netPay)}</p><small>체험용 금액 · 세금 및 결제 비용 제외</small></div><h3>답장 완료 매출 · ${logged.length}건</h3>${logged.map(([f, n]) => '<div class="row"><span>' + f + "</span>" + won(n) + "</div>").join("")}`;
+        content = `<h1 class="page-heading">정산</h1>
+          <div class="summary">
+            <small>예상 정산액</small><strong>${won(netPay)}</strong>
+            <dl><dt>답장 매출</dt><dd>${won(gross)}</dd>
+            <dt>수수료 20%</dt><dd>−${won(gross - netPay)}</dd></dl>
+            <small>체험용 · 세금 및 결제 비용 제외</small>
+          </div>
+          <h3 class="payout-title">답장 내역<small>${logged.length}건</small></h3>
+          ${logged.map(([f,n]) => `<div class="payout">${f}<b>${won(n)}</b></div>`).join("") || '<p class="center">아직 완료한 답장이 없어요.</p>'}`;
       if (view === 3)
         content = `<div class="row">${avatar(i)}<span>${name}<small>${topic} · @${handle}</small></span></div><div class="stats">${btn("inboxFilter=0;switchView(1,-1,3)", "<small>답장 대기</small><strong>" + queue.length + "건</strong>")}${btn("switchView(2,-1,3)", "<small>예상 정산액 ›</small><strong>" + won(netPay) + "</strong>")}</div><form class="edit" onsubmit="settings(event)"><label>공개 소개글<textarea rows="3" name="about" maxlength="100">${esc(state.settings[i]?.bio || bio)}</textarea></label><label><input type="checkbox" name="sales" ${openSales(i) ? "checked" : ""}> 새 질문 접수</label><small>접수를 멈춰도 이미 받은 질문에는 답장할 수 있어요.</small><button class="cta">저장</button></form>`;
-      if ((view === 1 && listParent) || view === 2)
-        content = `<div class="row">${btn("switchView(" + listParent + ")", icon(5) + (listParent ? "프로필" : "홈"), "return-link on")}<b>${view === 1 ? "질문함" : "정산"}</b></div>` + content;
-      app.innerHTML = `<header class="studio-bar">${bell()}<select aria-label="체험 계정" onchange="enter(this.value)">${ids.map((j) => '<option value="' + j + '" ' + (i === j ? "selected" : "") + ">" + data[j][0] + " 스튜디오" + ((unread(rooms[j]?.at(-1), 0) || (j === 1 && state.examples.some(p => unread(p.msg.at(-1), 0)))) ? " •" : "") + "</option>").join("")}</select>${btn("go(4)", "이용자 모드", "pill")}</header><section>${content}</section><nav>${["홈", "질문함", "정산", "프로필"].map((n, k) => btn("inboxFilter=0;switchView(" + k + ")", icon([9, 1, 7, 4][k]) + n + (k === 1 ? badge(alerts) : ""), k === view ? "on" : "")).join("")}</nav>`;
+      if (view === 1 && listParent)
+        content = btn("switchView(3)", icon(5) + "프로필", "return-link on") + content;
+      app.innerHTML = `<header class="studio-bar">${bell()}<select aria-label="체험 계정" onchange="enter(this.value)">${ids.map((j) => '<option value="' + j + '" ' + (i === j ? "selected" : "") + ">" + data[j][0] + " 스튜디오" + "</option>").join("")}</select>${btn("go(4)", "이용자 모드", "pill")}</header><section>${content}</section><nav>${["홈", "질문함", "정산", "프로필"].map((n, k) => btn("inboxFilter=0;switchView(" + k + ")", icon([9, 1, 10, 4][k]) + n + (k === 1 ? badge(alerts) : ""), k === view ? "on" : "")).join("")}</nav>`;
     }
     function render() {
       let [page, i] = stack.at(-1) || [],
@@ -1151,7 +1186,7 @@
       } else if (page === "room") {
         const last = rooms[i].at(-1);
         markRead(last, 1);
-        html = `<header class="chat-title">${back()}${btn("openPage('profile'," + i + ")", avatar(i) + `<span>${name}<small>@${handle}</small></span>`, "person")}${bell()}</header>
+        html = `<header class="chat-title">${back()}${btn("openPage('profile'," + i + ")", `${name}<small>@${handle}</small>`, "person")}</header>
           <section class="chat">${conversation(i, "", rooms[i])}</section>
           <footer class="center"><small>${statusText(last)}${pending(i) ? " · " + new Date(state.due[i]).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit"}) + "까지" : ""}</small>
           ${pending(i) ? "" : btn("ask(" + i + ")", left() ? "질문하기 · 1회" : "대화권 구매", "pill on")}</footer>`;
